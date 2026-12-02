@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:root { color: #172033; background: #f6f8fb; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: wait; opacity: .65; }
+.app-shell { margin: 0 auto; max-width: 76rem; min-height: 100vh; padding: 1.5rem 2rem 2rem; }
+.page { min-height: 60vh; }
+.app-header { align-items: center; display: flex; justify-content: space-between; gap: 1rem; }
+.eyebrow { color: #52637d; font-size: .875rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.operator { color: #35445b; }
+.navigation { display: flex; flex-wrap: wrap; gap: .5rem; margin: 2rem 0; }
+.navigation a, button { border: 1px solid #aebbd0; border-radius: .5rem; background: white; color: #172033; padding: .6rem .85rem; text-decoration: none; }
+.navigation a.active { background: #1f4d8f; border-color: #1f4d8f; color: white; }
+.panel { background: white; border: 1px solid #dce3ee; border-radius: .75rem; padding: 1.5rem; box-shadow: 0 .25rem .75rem rgb(23 32 51 / 8%); }
+.login-page { align-items: center; display: grid; min-height: 100vh; padding: 1.5rem; }
+.login-panel { margin: 0 auto; max-width: 28rem; width: 100%; }
+.login-panel form { display: grid; gap: 1rem; margin-top: 1.5rem; }
+.login-panel label { display: grid; font-weight: 700; gap: .35rem; }
+.login-panel input { border: 1px solid #aebbd0; border-radius: .4rem; padding: .65rem; }
+.state-card { border: 1px solid #cbd5e1; border-radius: .6rem; margin: 1rem 0; padding: 1rem; }
+.state-card h2 { font-size: 1rem; margin-top: 0; }
+.state-error { border-color: #c2410c; }
+.state-warning { border-color: #b45309; }
+.verification-label { font-weight: 800; }
+.safe-diagnostics { display: grid; gap: .4rem; }
+.safe-diagnostics div { display: grid; grid-template-columns: 7rem 1fr; }
+.safe-diagnostics dt { font-weight: 700; }
+.safe-diagnostics dd { margin: 0; overflow-wrap: anywhere; }
+.state-axes { display: grid; gap: .75rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.state-axes div { background: #f8fafc; border-radius: .5rem; padding: .8rem; }
+.state-axes dt { color: #52637d; font-size: .8rem; font-weight: 700; text-transform: uppercase; }
+.state-axes dd { margin: .25rem 0 0; text-transform: capitalize; }
+.button-row { display: flex; gap: .5rem; justify-content: flex-end; }
+.danger { background: #9f1239; border-color: #9f1239; color: white; }
+.upload-panel { max-width: 42rem; min-width: 0; }
+.upload-page #upload-page-title { font-size: 2rem; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; margin: 0 0 .5rem; }
+.upload-intro { color: #52637d; margin: 0 0 1.5rem; max-width: 42rem; }
+.upload-panel h2 { font-size: 1.125rem; font-weight: 700; margin: 0 0 .75rem; }
+.upload-limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin: 0; }
+.upload-limits div { background: #f6f8fb; padding: .75rem; border-radius: .4rem; }
+.upload-limits dt { font-weight: 700; }
+.upload-limits dd { color: #52637d; margin: 0; }
+.upload-server-limits { color: #52637d; font-size: .875rem; margin: .75rem 0 1.25rem; }
+.upload-panel > * { max-width: 100%; overflow-wrap: anywhere; }
+.upload-picker { display: grid; font-weight: 700; gap: .5rem; margin: 1rem 0; padding: 1rem; border: 1px solid #aebbd0; border-radius: .5rem; background: #fbfcfe; }
+.upload-picker input { width: 100%; min-width: 0; max-width: 100%; font-weight: 400; }
+.upload-picker input::file-selector-button { font: inherit; border: 1px solid #aebbd0; border-radius: .4rem; background: white; padding: .5rem .75rem; margin-right: .75rem; cursor: pointer; }
+.upload-panel button { background: #1f4d8f; border-color: #1f4d8f; color: white; }
+.upload-panel button:disabled { cursor: not-allowed; }
+.upload-panel :focus-visible { outline: 3px solid #1f4d8f; outline-offset: 3px; }
+.upload-filename, .upload-validation { overflow-wrap: anywhere; }
+.upload-filename { margin: .75rem 0; }
+.upload-validation { color: #9f1239; }
+.upload-request-key code { overflow-wrap: anywhere; }
+.upload-receipt { margin-top: 1rem; }
+@media (max-width: 42rem) {
+  .app-shell { padding: 1rem; }
+  .app-header { align-items: flex-start; flex-direction: column; }
+  .state-axes { grid-template-columns: 1fr; }
+  .upload-page #upload-page-title { font-size: 1.75rem; }
+  .upload-limits { grid-template-columns: 1fr; }
+  .upload-panel { padding: 1.25rem; }
+}

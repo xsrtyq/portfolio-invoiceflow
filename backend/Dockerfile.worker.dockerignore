@@ -1,0 +1,3 @@
+**
+!backend/requirements.lock
+!backend/app/**/*.py

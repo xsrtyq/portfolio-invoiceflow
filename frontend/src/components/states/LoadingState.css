@@ -1,0 +1,15 @@
+.loading-state-skeleton {
+  display: grid;
+  gap: .5rem;
+  grid-auto-rows: .75rem;
+  margin-block-start: .75rem;
+  max-inline-size: 24rem;
+}
+
+.loading-state-skeleton > span {
+  background: #e8edf4;
+  border-radius: .25rem;
+}
+
+.loading-state-skeleton > span:first-child { inline-size: 55%; }
+.loading-state-skeleton > span:last-child { inline-size: 75%; }

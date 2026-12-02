@@ -1,0 +1,2970 @@
+{
+  "error_responses": {
+    "approveInvoice": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "412": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "422": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "createCsvSnapshot": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "deleteInvoice": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "412": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "downloadCsvSnapshot": {
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "410": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "editInvoiceRevision": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "412": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "422": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "getAutomationRun": {
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "getCsvSnapshot": {
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "getDashboardSummary": {
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "getExternalEffect": {
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "getHealth": {
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/HealthResponse"
+      }
+    },
+    "getInvoice": {
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "getInvoiceDocument": {
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "getSession": {
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "getSheetsConfiguration": {
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "listAutomationRuns": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "listInvoiceHistory": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "listInvoices": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "listReviewQueue": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "login": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "429": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "logout": {
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "reconcileExternalEffect": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "412": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "rejectInvoice": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "412": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "422": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "reopenInvoice": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "412": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "422": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "reprocessInvoice": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "412": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "resolveDuplicate": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "412": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "422": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "retryExternalEffect": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "412": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "retryProcessing": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "412": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "synchronizeInvoice": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "404": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "412": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "updateSheetsConfiguration": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "422": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "uploadInvoice": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "413": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "415": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "429": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    },
+    "verifySheetsConfiguration": {
+      "400": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "401": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "403": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "409": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "500": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      },
+      "503": {
+        "$ref": "#/components/schemas/ErrorResponse"
+      }
+    }
+  },
+  "parameters": {
+    "approveInvoice": [
+      {
+        "in": "path",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-Idempotency-Key",
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "If-Match",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 3,
+          "type": "string"
+        }
+      }
+    ],
+    "createCsvSnapshot": [
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-Idempotency-Key",
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      }
+    ],
+    "deleteInvoice": [
+      {
+        "in": "path",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-Idempotency-Key",
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "If-Match",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 3,
+          "type": "string"
+        }
+      }
+    ],
+    "downloadCsvSnapshot": [
+      {
+        "in": "path",
+        "name": "csv_snapshot_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      }
+    ],
+    "editInvoiceRevision": [
+      {
+        "in": "path",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-Idempotency-Key",
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "If-Match",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 3,
+          "type": "string"
+        }
+      }
+    ],
+    "getAutomationRun": [
+      {
+        "in": "path",
+        "name": "run_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      }
+    ],
+    "getCsvSnapshot": [
+      {
+        "in": "path",
+        "name": "csv_snapshot_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      }
+    ],
+    "getDashboardSummary": [],
+    "getExternalEffect": [
+      {
+        "in": "path",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      {
+        "in": "path",
+        "name": "effect_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenSha256Hex"
+        }
+      }
+    ],
+    "getHealth": [],
+    "getInvoice": [
+      {
+        "in": "path",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      }
+    ],
+    "getInvoiceDocument": [
+      {
+        "in": "path",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      }
+    ],
+    "getSession": [],
+    "getSheetsConfiguration": [],
+    "listAutomationRuns": [
+      {
+        "in": "query",
+        "name": "cursor",
+        "schema": {
+          "maxLength": 1024,
+          "type": "string"
+        }
+      },
+      {
+        "in": "query",
+        "name": "page_size",
+        "schema": {
+          "default": 25,
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      {
+        "in": "query",
+        "name": "kind",
+        "schema": {
+          "enum": [
+            "processing",
+            "external_effect"
+          ],
+          "type": "string"
+        }
+      },
+      {
+        "in": "query",
+        "name": "state",
+        "schema": {
+          "maxLength": 64,
+          "type": "string"
+        }
+      },
+      {
+        "in": "query",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      }
+    ],
+    "listInvoiceHistory": [
+      {
+        "in": "path",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      {
+        "in": "query",
+        "name": "cursor",
+        "schema": {
+          "maxLength": 1024,
+          "type": "string"
+        }
+      },
+      {
+        "in": "query",
+        "name": "page_size",
+        "schema": {
+          "default": 25,
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      }
+    ],
+    "listInvoices": [
+      {
+        "in": "query",
+        "name": "cursor",
+        "schema": {
+          "maxLength": 1024,
+          "type": "string"
+        }
+      },
+      {
+        "in": "query",
+        "name": "page_size",
+        "schema": {
+          "default": 25,
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      {
+        "in": "query",
+        "name": "q",
+        "schema": {
+          "maxLength": 200,
+          "type": "string"
+        }
+      },
+      {
+        "in": "query",
+        "name": "lifecycle",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenInvoiceLifecycle"
+        }
+      },
+      {
+        "in": "query",
+        "name": "processing_state",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenProcessingState"
+        }
+      },
+      {
+        "in": "query",
+        "name": "review_state",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenReviewState"
+        }
+      },
+      {
+        "in": "query",
+        "name": "external_effect_state",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenExternalEffectProjectionState"
+        }
+      }
+    ],
+    "listReviewQueue": [
+      {
+        "in": "query",
+        "name": "cursor",
+        "schema": {
+          "maxLength": 1024,
+          "type": "string"
+        }
+      },
+      {
+        "in": "query",
+        "name": "page_size",
+        "schema": {
+          "default": 25,
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      {
+        "in": "query",
+        "name": "finding_type",
+        "schema": {
+          "maxLength": 64,
+          "type": "string"
+        }
+      },
+      {
+        "in": "query",
+        "name": "severity",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenFindingSeverity"
+        }
+      }
+    ],
+    "login": [
+      {
+        "in": "header",
+        "name": "Origin",
+        "schema": {
+          "format": "uri",
+          "type": "string"
+        }
+      }
+    ],
+    "logout": [
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      }
+    ],
+    "reconcileExternalEffect": [
+      {
+        "in": "path",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      {
+        "in": "path",
+        "name": "effect_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenSha256Hex"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-Idempotency-Key",
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "If-Match",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 3,
+          "type": "string"
+        }
+      }
+    ],
+    "rejectInvoice": [
+      {
+        "in": "path",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-Idempotency-Key",
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "If-Match",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 3,
+          "type": "string"
+        }
+      }
+    ],
+    "reopenInvoice": [
+      {
+        "in": "path",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-Idempotency-Key",
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "If-Match",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 3,
+          "type": "string"
+        }
+      }
+    ],
+    "reprocessInvoice": [
+      {
+        "in": "path",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-Idempotency-Key",
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "If-Match",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 3,
+          "type": "string"
+        }
+      }
+    ],
+    "resolveDuplicate": [
+      {
+        "in": "path",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-Idempotency-Key",
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "If-Match",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 3,
+          "type": "string"
+        }
+      }
+    ],
+    "retryExternalEffect": [
+      {
+        "in": "path",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      {
+        "in": "path",
+        "name": "effect_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenSha256Hex"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-Idempotency-Key",
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "If-Match",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 3,
+          "type": "string"
+        }
+      }
+    ],
+    "retryProcessing": [
+      {
+        "in": "path",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      {
+        "in": "path",
+        "name": "run_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-Idempotency-Key",
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "If-Match",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 3,
+          "type": "string"
+        }
+      }
+    ],
+    "synchronizeInvoice": [
+      {
+        "in": "path",
+        "name": "invoice_id",
+        "schema": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-Idempotency-Key",
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "If-Match",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 3,
+          "type": "string"
+        }
+      }
+    ],
+    "updateSheetsConfiguration": [
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-Idempotency-Key",
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      }
+    ],
+    "uploadInvoice": [
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-Idempotency-Key",
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      }
+    ],
+    "verifySheetsConfiguration": [
+      {
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "schema": {
+          "maxLength": 256,
+          "minLength": 32,
+          "type": "string"
+        }
+      },
+      {
+        "in": "header",
+        "name": "X-Idempotency-Key",
+        "schema": {
+          "format": "uuid",
+          "type": "string"
+        }
+      }
+    ]
+  },
+  "responses": {
+    "approveInvoice": {
+      "$ref": "#/components/schemas/FrozenInvoiceDetail"
+    },
+    "editInvoiceRevision": {
+      "$ref": "#/components/schemas/FrozenInvoiceDetail"
+    },
+    "getAutomationRun": {
+      "$ref": "#/components/schemas/FrozenAutomationRun"
+    },
+    "getDashboardSummary": {
+      "$ref": "#/components/schemas/FrozenDashboardSummary"
+    },
+    "getExternalEffect": {
+      "$ref": "#/components/schemas/FrozenExternalEffect"
+    },
+    "getInvoice": {
+      "$ref": "#/components/schemas/FrozenInvoiceDetail"
+    },
+    "getSession": {
+      "$ref": "#/components/schemas/FrozenSession"
+    },
+    "listAutomationRuns": {
+      "$ref": "#/components/schemas/FrozenAutomationRunPage"
+    },
+    "listInvoiceHistory": {
+      "$ref": "#/components/schemas/FrozenHistoryPage"
+    },
+    "listInvoices": {
+      "$ref": "#/components/schemas/FrozenInvoicePage"
+    },
+    "listReviewQueue": {
+      "$ref": "#/components/schemas/FrozenReviewQueuePage"
+    },
+    "login": {
+      "$ref": "#/components/schemas/FrozenSession"
+    },
+    "rejectInvoice": {
+      "$ref": "#/components/schemas/FrozenInvoiceDetail"
+    },
+    "reopenInvoice": {
+      "$ref": "#/components/schemas/FrozenInvoiceDetail"
+    },
+    "resolveDuplicate": {
+      "$ref": "#/components/schemas/FrozenInvoiceDetail"
+    }
+  },
+  "schemas": {
+    "ErrorResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/components/schemas/FrozenErrorCode"
+        },
+        "current_etag": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "field_errors": {
+          "items": {
+            "$ref": "#/components/schemas/FrozenFieldError"
+          },
+          "type": "array"
+        },
+        "message": {
+          "description": "Safe operator-facing message",
+          "type": "string"
+        },
+        "request_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "retry": {
+          "$ref": "#/components/schemas/RetryInfo"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "request_id",
+        "field_errors",
+        "retry",
+        "current_etag"
+      ],
+      "type": "object"
+    },
+    "FrozenActionEligibility": {
+      "additionalProperties": false,
+      "properties": {
+        "approve": {
+          "$ref": "#/components/schemas/FrozenEligibility"
+        },
+        "delete": {
+          "$ref": "#/components/schemas/FrozenEligibility"
+        },
+        "edit": {
+          "$ref": "#/components/schemas/FrozenEligibility"
+        },
+        "reject": {
+          "$ref": "#/components/schemas/FrozenEligibility"
+        },
+        "reopen": {
+          "$ref": "#/components/schemas/FrozenEligibility"
+        },
+        "reprocess": {
+          "$ref": "#/components/schemas/FrozenEligibility"
+        },
+        "resolve_duplicate": {
+          "$ref": "#/components/schemas/FrozenEligibility"
+        },
+        "retry_processing": {
+          "$ref": "#/components/schemas/FrozenEligibility"
+        },
+        "synchronize": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/FrozenEligibility"
+            }
+          ],
+          "description": "May allow creation of a missing current-approved intent while an older same-row effect is remote-risk-bearing; allowance never implies worker claim or network-call eligibility."
+        }
+      },
+      "required": [
+        "edit",
+        "approve",
+        "reject",
+        "resolve_duplicate",
+        "reopen",
+        "reprocess",
+        "synchronize",
+        "retry_processing",
+        "delete"
+      ],
+      "type": "object"
+    },
+    "FrozenAttempt": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "attempt_no": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/FrozenTimestamp"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "failure_category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recovery_event": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "retry_disposition": {
+          "$ref": "#/components/schemas/FrozenRetryDisposition"
+        },
+        "started_at": {
+          "$ref": "#/components/schemas/FrozenTimestamp"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "attempt_id",
+        "attempt_no",
+        "state",
+        "started_at",
+        "retry_disposition"
+      ],
+      "type": "object"
+    },
+    "FrozenAutomationRun": {
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "items": {
+            "$ref": "#/components/schemas/FrozenAttempt"
+          },
+          "type": "array"
+        },
+        "created_at": {
+          "$ref": "#/components/schemas/FrozenTimestamp"
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/FrozenTimestamp"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "invoice_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "processing_intent_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "retry_eligible": {
+          "$ref": "#/components/schemas/FrozenEligibility"
+        },
+        "run_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "state": {
+          "$ref": "#/components/schemas/FrozenProcessingState"
+        }
+      },
+      "required": [
+        "run_id",
+        "invoice_id",
+        "processing_intent_id",
+        "state",
+        "attempts",
+        "created_at",
+        "retry_eligible"
+      ],
+      "type": "object"
+    },
+    "FrozenAutomationRunItem": {
+      "additionalProperties": false,
+      "properties": {
+        "attempt_no": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "failure_category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "invoice_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "item_id": {
+          "description": "UUID when kind=processing; the complete 64-character Sheets effect identity when kind=external_effect. The value is never truncated or coerced between forms.",
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/FrozenUuid"
+            },
+            {
+              "$ref": "#/components/schemas/FrozenSha256Hex"
+            }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "processing",
+            "external_effect"
+          ],
+          "type": "string"
+        },
+        "occurred_at": {
+          "$ref": "#/components/schemas/FrozenTimestamp"
+        },
+        "phase": {
+          "type": "string"
+        },
+        "retry_disposition": {
+          "$ref": "#/components/schemas/FrozenRetryDisposition"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "item_id",
+        "kind",
+        "invoice_id",
+        "state",
+        "occurred_at",
+        "retry_disposition"
+      ],
+      "type": "object",
+      "x-identity-by-kind": {
+        "external_effect": "Sha256Hex",
+        "processing": "Uuid"
+      }
+    },
+    "FrozenAutomationRunPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/FrozenAutomationRunItem"
+          },
+          "type": "array"
+        },
+        "page": {
+          "$ref": "#/components/schemas/FrozenPageMeta"
+        }
+      },
+      "required": [
+        "items",
+        "page"
+      ],
+      "type": "object"
+    },
+    "FrozenCandidateInvoiceFields": {
+      "additionalProperties": false,
+      "description": "Read-only revision projection. Core keys are present but nullable so a legitimate incomplete machine candidate remains visible; null means missing data and is never a fabricated business value. Optional fields may be omitted or null.",
+      "properties": {
+        "currency": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Z]{3}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "due_date": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/FrozenDate"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "invoice_date": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/FrozenDate"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "invoice_number": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "subtotal": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/FrozenDecimalMoney"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tax": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/FrozenDecimalMoney"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "total": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/FrozenDecimalMoney"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "vendor_name": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "vendor_name",
+        "invoice_number",
+        "invoice_date",
+        "currency",
+        "total"
+      ],
+      "type": "object"
+    },
+    "FrozenDashboardCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "approved": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "external_action_required": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "processing_or_recoverable": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "review_required": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "review_required",
+        "processing_or_recoverable",
+        "approved",
+        "external_action_required"
+      ],
+      "type": "object"
+    },
+    "FrozenDashboardSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "counts": {
+          "$ref": "#/components/schemas/FrozenDashboardCounts"
+        },
+        "extraction_evidence_state": {
+          "enum": [
+            "deterministic_demo",
+            "credentialed_pending",
+            "credentialed_verified",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "generated_at": {
+          "$ref": "#/components/schemas/FrozenTimestamp"
+        },
+        "recent_activity": {
+          "items": {
+            "$ref": "#/components/schemas/FrozenHistoryItem"
+          },
+          "type": "array"
+        },
+        "sheets_evidence_state": {
+          "$ref": "#/components/schemas/FrozenVerificationState"
+        },
+        "unavailable_sections": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "generated_at",
+        "counts",
+        "unavailable_sections",
+        "recent_activity",
+        "extraction_evidence_state",
+        "sheets_evidence_state"
+      ],
+      "type": "object"
+    },
+    "FrozenDate": {
+      "description": "ISO YYYY-MM-DD",
+      "format": "date",
+      "type": "string"
+    },
+    "FrozenDecimalMoney": {
+      "description": "Typed decimal string; scale is validated against the versioned ISO-4217 metadata snapshot.",
+      "pattern": "^-?(0|[1-9][0-9]*)(\\.[0-9]+)?$",
+      "type": "string"
+    },
+    "FrozenEligibility": {
+      "additionalProperties": false,
+      "properties": {
+        "allowed": {
+          "type": "boolean"
+        },
+        "reason_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "allowed",
+        "reason_code"
+      ],
+      "type": "object"
+    },
+    "FrozenErrorCode": {
+      "enum": [
+        "ACTIVE_WORK",
+        "AMBIGUOUS_EXTERNAL_EFFECT",
+        "APPROVAL_BLOCKED",
+        "ARTIFACT_EXPIRED",
+        "AUTHENTICATION",
+        "AMBIGUOUS",
+        "CONFIGURATION_CONFLICT",
+        "CONFIGURATION_NOT_READY",
+        "CONTENT_TYPE_MISMATCH",
+        "CONTENT_REJECTED",
+        "CONVERSION_FAILED",
+        "CONVERSION_RESOURCE_LIMIT",
+        "CONVERSION_TIMEOUT",
+        "CSRF_INVALID",
+        "CSV_NOT_READY",
+        "CSV_SNAPSHOT_NOT_FOUND",
+        "DATABASE_UNAVAILABLE",
+        "DELETION_FAILED",
+        "DOCUMENT_NOT_RETAINED",
+        "DUPLICATE_FINDING_NOT_CURRENT",
+        "DUPLICATE_UNRESOLVED",
+        "EFFECT_NOT_FOUND",
+        "ENCRYPTED_PDF",
+        "EXPORT_FAILED",
+        "FILE_LIMIT",
+        "IDEMPOTENCY_CONFLICT",
+        "INTERNAL_ERROR",
+        "INVALID_CREDENTIALS",
+        "INVALID_CURSOR",
+        "INVALID_FIELD",
+        "INVALID_FILTER",
+        "INVALID_MAPPING",
+        "INVALID_SCHEMA",
+        "INVOICE_DELETED",
+        "INVOICE_NOT_FOUND",
+        "LOGIN_RATE_LIMITED",
+        "MALFORMED_DOCUMENT",
+        "MAPPING",
+        "ORIGIN_NOT_ALLOWED",
+        "PAGE_LIMIT",
+        "PARTIAL_PROJECTION_UNAVAILABLE",
+        "PERMISSION",
+        "PIXEL_LIMIT",
+        "PROVIDER_UNAVAILABLE",
+        "RATE_LIMIT",
+        "REASON_REQUIRED",
+        "RECONCILIATION_NOT_ALLOWED",
+        "REMOTE_CONFLICT",
+        "REOPEN_NOT_ALLOWED",
+        "REPROCESS_NOT_ALLOWED",
+        "RETRY_BUDGET_EXHAUSTED",
+        "RETRY_NOT_ALLOWED",
+        "REVISION_CONFLICT",
+        "REVISION_NOT_APPROVED",
+        "RUN_NOT_FOUND",
+        "SCHEMA_NOT_READY",
+        "SECRET_FIELD_FORBIDDEN",
+        "SESSION_EXPIRED",
+        "SESSION_REQUIRED",
+        "SOURCE_NOT_RETAINED",
+        "STATE_CONFLICT",
+        "STORAGE_UNAVAILABLE",
+        "TIMEOUT",
+        "TRANSIENT",
+        "UNSUPPORTED_MEDIA",
+        "UNKNOWN_PROVIDER_OUTCOME",
+        "UPLOAD_CAPACITY",
+        "VERIFICATION_IN_PROGRESS",
+        "WORKER_INTERRUPTED"
+      ],
+      "type": "string"
+    },
+    "FrozenEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "evidence_kind": {
+          "enum": [
+            "source_region",
+            "extracted_text",
+            "provider_signal",
+            "missing"
+          ],
+          "type": "string"
+        },
+        "field_name": {
+          "type": "string"
+        },
+        "parser_warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "payload": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Versioned safe evidence only; never interpreted as business truth."
+        },
+        "revision_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "revision_id",
+        "field_name",
+        "evidence_kind",
+        "payload",
+        "parser_warnings"
+      ],
+      "type": "object"
+    },
+    "FrozenExternalEffect": {
+      "additionalProperties": false,
+      "properties": {
+        "active_reconciliation_intent": {
+          "anyOf": [
+            {
+              "enum": [
+                "ambiguous_reconcile",
+                "conflict_recheck"
+              ],
+              "or null when none is active.": null,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The typed active recovery intent"
+        },
+        "attempts": {
+          "items": {
+            "$ref": "#/components/schemas/FrozenAttempt"
+          },
+          "type": "array"
+        },
+        "configuration_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "configuration_status": {
+          "description": "Current relation of the effect's immutable bound version to workspace configuration authority; it does not rewrite effect history.",
+          "enum": [
+            "current_enabled",
+            "current_disabled",
+            "superseded"
+          ],
+          "type": "string"
+        },
+        "configuration_version": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "conflict_recheck_eligible": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/FrozenEligibility"
+            }
+          ],
+          "description": "Sole action authority for a Human-triggered read-only conflict recheck on this effect; false for ordinary automatic reconciliation."
+        },
+        "effect_id": {
+          "$ref": "#/components/schemas/FrozenSha256Hex"
+        },
+        "effect_kind": {
+          "description": "P0 ExternalEffect represents Google Sheets only; CSV uses CsvSnapshot.",
+          "enum": [
+            "google_sheets"
+          ],
+          "type": "string"
+        },
+        "invoice_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "last_failure_category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mapping_version": {
+          "description": "Immutable mapping version within the bound configuration.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "payload_hash": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "reconcile_eligible": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/FrozenEligibility"
+            }
+          ],
+          "description": "True only while state is ambiguous and a read-only reconciliation can be scheduled; false for conflict."
+        },
+        "retry_eligible": {
+          "allOf": [
+            {
+              "$ref": "#/components/schemas/FrozenEligibility"
+            }
+          ],
+          "ambiguous": null,
+          "description": "Sole action authority for retryExternalEffect on this effect; false while another same-logical-row effect is claimed",
+          "or conflict.": null,
+          "reconciling": null
+        },
+        "revision_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "state": {
+          "$ref": "#/components/schemas/FrozenExternalEffectState"
+        }
+      },
+      "required": [
+        "effect_id",
+        "effect_kind",
+        "invoice_id",
+        "revision_id",
+        "configuration_id",
+        "configuration_version",
+        "configuration_status",
+        "state",
+        "payload_hash",
+        "mapping_version",
+        "attempts",
+        "retry_eligible",
+        "reconcile_eligible",
+        "conflict_recheck_eligible",
+        "active_reconciliation_intent"
+      ],
+      "type": "object"
+    },
+    "FrozenExternalEffectProjectionState": {
+      "description": "Aggregate state for the active current-approved context, except that a same-logical-row claimed/ambiguous/reconciling/conflict effect from an older revision retains remote-risk precedence until resolved. Other historical effects remain history; not_required and required_not_created never imply an ExternalEffect row.",
+      "enum": [
+        "not_required",
+        "required_not_created",
+        "intended",
+        "claimed",
+        "retry_wait",
+        "succeeded",
+        "failed_permanent",
+        "ambiguous",
+        "reconciling",
+        "conflict",
+        "cancelled"
+      ],
+      "type": "string"
+    },
+    "FrozenExternalEffectState": {
+      "description": "Persisted Google Sheets effect state; CSV never uses this schema.",
+      "enum": [
+        "intended",
+        "claimed",
+        "retry_wait",
+        "succeeded",
+        "failed_permanent",
+        "ambiguous",
+        "reconciling",
+        "conflict",
+        "cancelled"
+      ],
+      "type": "string"
+    },
+    "FrozenFieldError": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "field",
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
+    "FrozenFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "blocking": {
+          "type": "boolean"
+        },
+        "disposition": {
+          "enum": [
+            "unresolved",
+            "accepted",
+            "corrected",
+            "duplicate_confirmed",
+            "marked_distinct",
+            "not_applicable"
+          ],
+          "type": "string"
+        },
+        "evidence_hash": {
+          "pattern": "^[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "evidence_ids": {
+          "items": {
+            "$ref": "#/components/schemas/FrozenUuid"
+          },
+          "type": "array"
+        },
+        "finding_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "finding_type": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "revision_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "severity": {
+          "$ref": "#/components/schemas/FrozenFindingSeverity"
+        }
+      },
+      "required": [
+        "finding_id",
+        "revision_id",
+        "finding_type",
+        "severity",
+        "blocking",
+        "disposition",
+        "evidence_hash",
+        "message"
+      ],
+      "type": "object"
+    },
+    "FrozenFindingSeverity": {
+      "enum": [
+        "info",
+        "warning",
+        "error"
+      ],
+      "type": "string"
+    },
+    "FrozenHistoryItem": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "actor_origin": {
+          "enum": [
+            "operator",
+            "system"
+          ],
+          "type": "string"
+        },
+        "effect_id": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/FrozenSha256Hex"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "event_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "invoice_id": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/FrozenUuid"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "occurred_at": {
+          "$ref": "#/components/schemas/FrozenTimestamp"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result": {
+          "type": "string"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/FrozenUuid"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "event_id",
+        "occurred_at",
+        "actor_origin",
+        "action",
+        "result"
+      ],
+      "type": "object"
+    },
+    "FrozenHistoryPage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/FrozenHistoryItem"
+          },
+          "type": "array"
+        },
+        "page": {
+          "$ref": "#/components/schemas/FrozenPageMeta"
+        }
+      },
+      "required": [
+        "items",
+        "page"
+      ],
+      "type": "object"
+    },
+    "FrozenInvoiceDetail": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/FrozenInvoiceSummary"
+        },
+        {
+          "properties": {
+            "action_eligibility": {
+              "$ref": "#/components/schemas/FrozenActionEligibility"
+            },
+            "current_revision": {
+              "anyOf": [
+                {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/FrozenRevision"
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "evidence": {
+              "items": {
+                "$ref": "#/components/schemas/FrozenEvidence"
+              },
+              "type": "array"
+            },
+            "external_effects": {
+              "items": {
+                "$ref": "#/components/schemas/FrozenExternalEffect"
+              },
+              "type": "array"
+            },
+            "findings": {
+              "items": {
+                "$ref": "#/components/schemas/FrozenFinding"
+              },
+              "type": "array"
+            },
+            "runs": {
+              "items": {
+                "$ref": "#/components/schemas/FrozenAutomationRun"
+              },
+              "type": "array"
+            },
+            "state_version": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "state_version",
+            "current_revision",
+            "findings",
+            "evidence",
+            "runs",
+            "external_effects",
+            "action_eligibility"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "FrozenInvoiceLifecycle": {
+      "enum": [
+        "active",
+        "rejected",
+        "deletion_pending",
+        "deleted"
+      ],
+      "type": "string"
+    },
+    "FrozenInvoicePage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/FrozenInvoiceSummary"
+          },
+          "type": "array"
+        },
+        "page": {
+          "$ref": "#/components/schemas/FrozenPageMeta"
+        }
+      },
+      "required": [
+        "items",
+        "page"
+      ],
+      "type": "object"
+    },
+    "FrozenInvoiceSummary": {
+      "properties": {
+        "approved_revision_id": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/FrozenUuid"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "completed": {
+          "description": "Server-derived projection from the frozen completed formula; not an independent state axis.",
+          "type": "boolean"
+        },
+        "created_at": {
+          "$ref": "#/components/schemas/FrozenTimestamp"
+        },
+        "current_revision_id": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/FrozenUuid"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "display_identity": {
+          "type": "string"
+        },
+        "invoice_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "invoice_number": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state_axes": {
+          "$ref": "#/components/schemas/FrozenStateAxes"
+        },
+        "updated_at": {
+          "$ref": "#/components/schemas/FrozenTimestamp"
+        },
+        "vendor_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "invoice_id",
+        "current_revision_id",
+        "approved_revision_id",
+        "display_identity",
+        "state_axes",
+        "completed",
+        "created_at",
+        "updated_at"
+      ],
+      "type": "object"
+    },
+    "FrozenOperator": {
+      "additionalProperties": false,
+      "properties": {
+        "display_name": {
+          "type": "string"
+        },
+        "operator_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        }
+      },
+      "required": [
+        "operator_id",
+        "display_name"
+      ],
+      "type": "object"
+    },
+    "FrozenPageMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "page_size": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "next_cursor",
+        "page_size"
+      ],
+      "type": "object"
+    },
+    "FrozenProcessingState": {
+      "enum": [
+        "pending",
+        "claimed",
+        "retry_wait",
+        "succeeded",
+        "failed_permanent",
+        "stale",
+        "cancelled"
+      ],
+      "type": "string"
+    },
+    "FrozenRetryDisposition": {
+      "enum": [
+        "none",
+        "retry_after",
+        "reload_current",
+        "operator_action",
+        "reconcile_only",
+        "reauthenticate"
+      ],
+      "type": "string"
+    },
+    "FrozenReviewQueueItem": {
+      "allOf": [
+        {
+          "$ref": "#/components/schemas/FrozenInvoiceSummary"
+        },
+        {
+          "properties": {
+            "blocking_findings": {
+              "items": {
+                "$ref": "#/components/schemas/FrozenFinding"
+              },
+              "type": "array"
+            },
+            "duplicate_state": {
+              "enum": [
+                "none",
+                "unresolved",
+                "confirmed",
+                "marked_distinct"
+              ],
+              "type": "string"
+            },
+            "review_age_seconds": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "blocking_findings",
+            "duplicate_state",
+            "review_age_seconds"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "FrozenReviewQueuePage": {
+      "additionalProperties": false,
+      "properties": {
+        "items": {
+          "items": {
+            "$ref": "#/components/schemas/FrozenReviewQueueItem"
+          },
+          "type": "array"
+        },
+        "page": {
+          "$ref": "#/components/schemas/FrozenPageMeta"
+        }
+      },
+      "required": [
+        "items",
+        "page"
+      ],
+      "type": "object"
+    },
+    "FrozenReviewState": {
+      "enum": [
+        "not_ready",
+        "review_required",
+        "approved_auto",
+        "approved_manual",
+        "rejected",
+        "duplicate_confirmed"
+      ],
+      "type": "string"
+    },
+    "FrozenRevision": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "$ref": "#/components/schemas/FrozenTimestamp"
+        },
+        "fields": {
+          "$ref": "#/components/schemas/FrozenCandidateInvoiceFields"
+        },
+        "invoice_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "is_current": {
+          "type": "boolean"
+        },
+        "origin": {
+          "enum": [
+            "machine",
+            "human"
+          ],
+          "type": "string"
+        },
+        "revision_id": {
+          "$ref": "#/components/schemas/FrozenUuid"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/FrozenUuid"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "supersedes_revision_id": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/FrozenUuid"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "revision_id",
+        "invoice_id",
+        "run_id",
+        "origin",
+        "fields",
+        "created_at",
+        "is_current"
+      ],
+      "type": "object"
+    },
+    "FrozenSession": {
+      "additionalProperties": false,
+      "properties": {
+        "absolute_expires_at": {
+          "$ref": "#/components/schemas/FrozenTimestamp"
+        },
+        "csrf_token": {
+          "minLength": 32,
+          "readOnly": true,
+          "type": "string"
+        },
+        "idle_expires_at": {
+          "$ref": "#/components/schemas/FrozenTimestamp"
+        },
+        "operator": {
+          "$ref": "#/components/schemas/FrozenOperator"
+        }
+      },
+      "required": [
+        "operator",
+        "csrf_token",
+        "idle_expires_at",
+        "absolute_expires_at"
+      ],
+      "type": "object"
+    },
+    "FrozenSha256Hex": {
+      "maxLength": 64,
+      "minLength": 64,
+      "pattern": "^[a-f0-9]{64}$",
+      "type": "string"
+    },
+    "FrozenStateAxes": {
+      "additionalProperties": false,
+      "properties": {
+        "external_effect_state": {
+          "$ref": "#/components/schemas/FrozenExternalEffectProjectionState"
+        },
+        "lifecycle": {
+          "$ref": "#/components/schemas/FrozenInvoiceLifecycle"
+        },
+        "processing_state": {
+          "$ref": "#/components/schemas/FrozenProcessingState"
+        },
+        "review_state": {
+          "$ref": "#/components/schemas/FrozenReviewState"
+        }
+      },
+      "required": [
+        "lifecycle",
+        "processing_state",
+        "review_state",
+        "external_effect_state"
+      ],
+      "type": "object"
+    },
+    "FrozenTimestamp": {
+      "description": "UTC RFC 3339",
+      "format": "date-time",
+      "type": "string"
+    },
+    "FrozenUuid": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "FrozenVerificationState": {
+      "enum": [
+        "not_configured",
+        "not_applicable",
+        "mock_demo",
+        "live_verification_pending",
+        "verified",
+        "failed"
+      ],
+      "type": "string"
+    },
+    "HealthResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "checked_at": {
+          "$ref": "#/components/schemas/FrozenTimestamp"
+        },
+        "database": {
+          "enum": [
+            "ready",
+            "unavailable"
+          ],
+          "type": "string"
+        },
+        "dispatcher": {
+          "enum": [
+            "ready",
+            "backlog_degraded"
+          ],
+          "type": "string"
+        },
+        "document_store": {
+          "enum": [
+            "ready",
+            "unavailable"
+          ],
+          "type": "string"
+        },
+        "extraction_evidence_state": {
+          "enum": [
+            "deterministic_demo",
+            "credentialed_pending",
+            "credentialed_verified",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "schema": {
+          "enum": [
+            "ready",
+            "not_ready"
+          ],
+          "type": "string"
+        },
+        "sheets_evidence_state": {
+          "$ref": "#/components/schemas/FrozenVerificationState"
+        },
+        "status": {
+          "enum": [
+            "ready",
+            "degraded",
+            "not_ready"
+          ],
+          "type": "string"
+        },
+        "worker": {
+          "enum": [
+            "ready",
+            "stale",
+            "unavailable"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "checked_at",
+        "database",
+        "schema",
+        "document_store",
+        "worker",
+        "dispatcher",
+        "extraction_evidence_state",
+        "sheets_evidence_state"
+      ],
+      "type": "object"
+    },
+    "RetryInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "disposition": {
+          "$ref": "#/components/schemas/FrozenRetryDisposition"
+        },
+        "retry_after_seconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "disposition",
+        "retry_after_seconds"
+      ],
+      "type": "object"
+    }
+  },
+  "source_sha256": "25a790005f9da60be7ca65ca7ec439307c4f33ffcabc776bde9e4b60281ed923",
+  "unexpected_error": {
+    "response": {
+      "content": {
+        "application/json": {
+          "schema": {
+            "$ref": "#/components/schemas/ErrorResponse"
+          }
+        }
+      },
+      "description": "An unexpected error occurred.",
+      "headers": {
+        "X-Request-ID": {
+          "description": "Opaque server-generated request ID matching the Error body and the server diagnostic event.",
+          "required": true,
+          "schema": {
+            "format": "uuid",
+            "type": "string"
+          }
+        }
+      }
+    },
+    "rule": {
+      "applies_when": "A Product API operation raises an unhandled exception before its response has started.",
+      "codes": [
+        "INTERNAL_ERROR"
+      ],
+      "rule": "Every operation declares the shared 500 response and omits this inherited code from operation-specific x-error-codes. All operation-specific error codes must be listed by the operation."
+    }
+  }
+}

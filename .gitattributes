@@ -1,0 +1,7 @@
+*.pdf binary
+*.png binary
+
+# Keep the API contract and the official license byte-identical across checkouts.
+project/** text eol=lf
+LICENSE -text
+licenses/* -text

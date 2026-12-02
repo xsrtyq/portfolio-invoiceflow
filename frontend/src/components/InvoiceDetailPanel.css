@@ -1,0 +1,123 @@
+.invoice-detail-panel {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.invoice-detail-panel > header,
+.invoice-detail-panel > section {
+  min-width: 0;
+  margin-block: 1.25rem;
+}
+
+.invoice-detail-panel > header {
+  margin-top: 0;
+}
+
+.invoice-revision-markers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.invoice-revision-markers span {
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: .25rem .6rem;
+  background: #f8fafc;
+  color: #35445b;
+}
+
+.invoice-detail-fields,
+.invoice-effect-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.invoice-detail-fields > div,
+.invoice-effect-details > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-radius: .5rem;
+  background: #f8fafc;
+  padding: .75rem;
+}
+
+.invoice-detail-fields dt,
+.invoice-effect-details dt {
+  color: #52637d;
+  font-size: .8rem;
+  font-weight: 700;
+}
+
+.invoice-detail-fields dd,
+.invoice-effect-details dd {
+  min-width: 0;
+  margin: .25rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.invoice-history-items,
+.invoice-findings,
+.invoice-effects {
+  display: grid;
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.invoice-history-items > li,
+.invoice-findings > li,
+.invoice-effect {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border: 1px solid #dce3ee;
+  border-radius: .5rem;
+  padding: .75rem;
+}
+
+.invoice-findings p,
+.invoice-effect > p {
+  margin-top: 0;
+}
+
+.invoice-findings dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.invoice-findings dl div {
+  display: flex;
+  gap: .35rem;
+}
+
+.invoice-findings dd {
+  margin: 0;
+}
+
+.invoice-effect-details {
+  margin-bottom: 0;
+}
+
+.invoice-detail-panel code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+@media (max-width: 40rem) {
+  .invoice-detail-fields,
+  .invoice-effect-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.invoice-detail-page dialog { box-sizing: border-box; max-width: min(36rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; padding: 1.25rem; }
+.invoice-detail-page dialog label { display: block; margin-block: 1rem; }
+.invoice-delete-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.invoice-detail-page :focus-visible { outline: 3px solid #164ed2; outline-offset: 3px; }

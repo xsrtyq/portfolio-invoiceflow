@@ -1,0 +1,20 @@
+FROM python:3.12.13-slim@sha256:229a2c5bfa27522db7815ea81f9bed70af17ccb9de9fc7ad142b1877b5830d36
+
+ENV PYTHONDONTWRITEBYTECODE=1
+WORKDIR /app
+
+COPY backend/requirements.lock /tmp/
+RUN python -m pip install --no-cache-dir --constraint /tmp/requirements.lock \
+       "psycopg[binary]" SQLAlchemy huey pillow pydantic pypdfium2 \
+    && python -m pip check
+
+RUN groupadd --gid 10001 invoiceflow \
+    && useradd --uid 10001 --gid invoiceflow --create-home --shell /usr/sbin/nologin invoiceflow \
+    && install -d -m 0700 -o invoiceflow -g invoiceflow \
+       /var/lib/invoiceflow/documents
+
+COPY backend/app/ ./app/
+
+USER invoiceflow
+RUN python -B -m app.cli.worker --help
+ENTRYPOINT ["python", "-B", "-m", "app.cli.worker"]

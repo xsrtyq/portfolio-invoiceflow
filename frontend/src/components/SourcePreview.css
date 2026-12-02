@@ -1,0 +1,17 @@
+.invoice-detail-page { min-width: 0; }
+.invoice-detail-page > h1 { font-size: 2rem; letter-spacing: -.025em; line-height: 1.2; margin: 0 0 1.25rem; }
+.invoice-detail-content { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 1rem; align-items: start; }
+.invoice-detail-content > * { min-width: 0; }
+.invoice-detail-tabs { display: none; }
+.source-preview { overflow-wrap: anywhere; }
+.source-preview h2 { margin-top: 0; font-size: 1.125rem; }
+.source-preview-image, .source-pdf canvas { display: block; height: auto; max-width: 100%; }
+.source-pdf-controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-top: 1rem; }
+.source-preview :focus-visible, .invoice-detail-tabs :focus-visible { outline: 3px solid #1f4d8f; outline-offset: 3px; }
+@media (max-width: 42rem) {
+  .invoice-detail-content { display: block; }
+  .invoice-detail-tabs { display: flex; gap: .5rem; margin-bottom: 1rem; }
+  .invoice-detail-tabs [aria-selected="true"] { background: #1f4d8f; border-color: #1f4d8f; color: white; }
+  .invoice-detail-content[data-mobile-view="details"] .invoice-detail-source,
+  .invoice-detail-content[data-mobile-view="source"] .invoice-detail-structured { display: none; }
+}

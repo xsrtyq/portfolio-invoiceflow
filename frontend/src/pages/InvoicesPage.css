@@ -1,0 +1,12 @@
+.invoices-list { display: grid; gap: 1rem; }
+.invoices-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1rem; align-items: end; }
+.invoices-filters label { display: grid; gap: .35rem; font-weight: 600; }
+.invoices-filters input, .invoices-filters select { width: 100%; min-width: 0; padding: .65rem; border: 1px solid #aebbd0; border-radius: .35rem; background: white; font: inherit; }
+.invoices-results { display: grid; gap: 1rem; }
+.invoice-row h2 { margin-top: 0; overflow-wrap: anywhere; }
+.invoice-identifiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; }
+.invoice-identifiers dt { color: #52637d; font-weight: 600; }
+.invoice-identifiers dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
+.invoices-pagination { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.invoice-open { overflow-wrap: anywhere; }
+@media (max-width: 42rem) { .invoices-filters, .invoice-identifiers { grid-template-columns: 1fr; } }

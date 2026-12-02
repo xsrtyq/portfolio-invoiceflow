@@ -1,0 +1,12 @@
+**
+!backend/requirements-migration.lock
+!backend/requirements.lock
+!backend/alembic.ini
+!backend/app/**/*.py
+!backend/app/api/schemas/openapi_success.json
+!backend/migrations/**/*.py
+!backend/migrations/script.py.mako
+!backend/tests/fixtures/invoices/safe.pdf
+!backend/tests/fixtures/invoices/uncertain.pdf
+!backend/tests/fixtures/invoices/duplicate.pdf
+!deploy/entrypoints/api.sh
