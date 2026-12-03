@@ -6,7 +6,7 @@ When an invoice needs a decision, open the original alongside the extracted
 fields, see why approval is blocked, and record the correction. Export
 approved revisions to CSV and follow how each result was reached.
 
-[Watch or download the two-minute workflow](docs/demo.webm) · [Run locally](#run-locally) · [Read the case study](docs/case-study.md)
+[Download the demo (1m 54s, WebM)](https://raw.githubusercontent.com/xsrtyq/portfolio-invoiceflow/5b8bb72d7e81c8e812a185886c11d6355be68a23/docs/demo.webm) · [Run locally](#run-locally) · [Read the case study](docs/case-study.md)
 
 ![InvoiceFlow review workspace with the rendered synthetic PDF, approval blocker and editable fields](docs/review-workspace.png)
 
