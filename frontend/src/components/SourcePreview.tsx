@@ -8,7 +8,7 @@ import "./SourcePreview.css";
 
 type SourceState = { status: "loading" } | { status: "unavailable" } | { status: "ready"; blob: Blob; url: string };
 
-export function SourcePreview({ invoiceId, generation }: { invoiceId: string; generation: number }) {
+export function SourcePreview({ invoiceId, generation, scrollablePdf = false }: { invoiceId: string; generation: number; scrollablePdf?: boolean }) {
   const { currentAuthenticationGeneration, requireAuthentication } = useSession();
   const authentication = useRef({ currentAuthenticationGeneration, requireAuthentication });
   authentication.current = { currentAuthenticationGeneration, requireAuthentication };
@@ -48,14 +48,14 @@ export function SourcePreview({ invoiceId, generation }: { invoiceId: string; ge
     {source.status === "ready" ? <>
       <p><a href={source.url} download={source.blob.type.toLowerCase() === "application/pdf" ? "invoice-source.pdf" : source.blob.type.toLowerCase() === "image/png" ? "invoice-source.png" : "invoice-source.jpg"}>Download source document</a></p>
       {source.blob.type.toLowerCase() === "application/pdf"
-        ? <PdfPreview blob={source.blob} />
+        ? <PdfPreview blob={source.blob} scrollable={scrollablePdf} />
         : imageFailed ? <p role="alert">Image preview unavailable. Download the source document to open it.</p>
         : <img className="source-preview-image" src={source.url} alt="Invoice source document" onError={() => setImageFailed(true)} />}
     </> : null}
   </section>;
 }
 
-function PdfPreview({ blob }: { blob: Blob }) {
+function PdfPreview({ blob, scrollable }: { blob: Blob; scrollable: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(1);
@@ -104,7 +104,10 @@ function PdfPreview({ blob }: { blob: Blob }) {
   return <div className="source-pdf">
     {failed ? <p role="alert">PDF preview unavailable. Download the source document to open it.</p> : null}
     {!failed && rendering ? <p role="status">Rendering PDF preview…</p> : null}
-    <canvas ref={canvas} aria-label={`Invoice source PDF, page ${page}`} hidden={failed} />
+    <div className="source-pdf-page" role={scrollable ? "region" : undefined} aria-label={scrollable ? "PDF page viewport" : undefined}
+      tabIndex={scrollable && !failed ? 0 : undefined} hidden={failed}>
+      <canvas ref={canvas} aria-label={`Invoice source PDF, page ${page}`} hidden={failed} />
+    </div>
     {pdf && !failed ? <div className="source-pdf-controls" aria-label="PDF page controls">
       <button type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Previous page</button>
       <span>Page {page} of {pdf.numPages}</span>

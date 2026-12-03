@@ -27,4 +27,7 @@ respective distributions under their own terms.
 The three invoice PDFs in `backend/tests/fixtures/invoices/` are synthetic
 InvoiceFlow fixtures. The upload page serves byte-identical copies from
 `frontend/public/samples/`, and the worker recognizes those exact bytes.
-The review screenshot was captured in InvoiceFlow using `uncertain.pdf`.
+The review and approval screenshots and the silent WebM walkthrough in
+`docs/` were captured in InvoiceFlow with the synthetic `uncertain.pdf`.
+The walkthrough includes on-screen labels and uses no external footage
+or audio.

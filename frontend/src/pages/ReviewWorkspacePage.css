@@ -32,7 +32,7 @@
 
 .review-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr);
   align-items: start;
   gap: 1rem;
 }
@@ -141,6 +141,172 @@
 
 .review-dialog .button-row {
   margin-top: 1rem;
+}
+
+/* Keep the review workspace aligned with the existing navigation and form palette. */
+.review-heading {
+  display: grid;
+  gap: .4rem;
+  justify-items: start;
+}
+
+.review-heading > a {
+  color: #244979;
+  font-size: .9rem;
+}
+
+.review-heading h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 2.6vw, 2.15rem);
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1.12;
+}
+
+.review-workspace .panel {
+  padding: clamp(.9rem, 1.6vw, 1.3rem);
+}
+
+.review-context {
+  display: grid;
+  gap: .7rem;
+}
+
+.review-context-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: .6rem 1rem;
+}
+
+.review-context-header h2 {
+  margin: 0;
+  font-size: clamp(1.2rem, 2vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.2;
+}
+
+.review-completed {
+  margin: .25rem 0 0;
+  color: #146148;
+  font-weight: 650;
+}
+
+.review-revision {
+  color: #3a4b64;
+  font-size: .875rem;
+}
+
+.review-workspace summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.review-workspace :where(a, button, input, summary, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #1f4d8f;
+  outline-offset: 3px;
+}
+
+.review-workspace .source-pdf-page {
+  max-block-size: clamp(15rem, 49vh, 32rem);
+  overflow: auto;
+  background: #eef2f8;
+  border: 1px solid #dce3ee;
+  border-radius: .55rem;
+  padding: .55rem;
+}
+
+.review-workspace .source-pdf-page[hidden] {
+  display: none;
+}
+
+.review-workspace .source-pdf-page canvas {
+  margin-inline: auto;
+}
+
+.review-workspace .source-pdf-controls {
+  margin-top: .7rem;
+}
+
+.review-fields-panel h2,
+.review-fields-panel h3,
+.review-evidence summary {
+  font-size: 1.05rem;
+  font-weight: 650;
+  margin-block: 0 .35rem;
+}
+
+.review-fields-panel .state-warning {
+  border-inline-start-width: 4px;
+}
+
+.review-fields-panel .review-approval-result {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  border-left: 3px solid #227554;
+}
+
+.review-fields-panel .review-approval-result h2 {
+  color: #0f5e47;
+  margin: 0;
+}
+
+.review-approval-result p {
+  margin: 0.3rem 0 0;
+}
+
+.review-approval-result a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.review-advisories > summary {
+  cursor: pointer;
+  color: #284b78;
+}
+
+.review-advisories[open] > summary {
+  margin-bottom: 0.75rem;
+}
+
+.review-fields label,
+.review-parser-warnings h3 {
+  font-size: .9rem;
+  font-weight: 600;
+}
+
+.review-finding-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .25rem .55rem;
+}
+
+.review-finding-heading > small {
+  margin: 0;
+  color: #435573;
+}
+
+.review-findings .review-finding-blocking {
+  border-color: #dca254;
+  background: #fff9ed;
+}
+
+.review-finding-blocking .review-finding-heading > small {
+  color: #7b310d;
+  font-weight: 650;
+}
+
+.review-parser-warnings {
+  margin-top: .65rem;
+  color: #475979;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 42rem) {

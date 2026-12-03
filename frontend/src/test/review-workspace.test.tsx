@@ -117,6 +117,24 @@ describe("review routes and requests (simulated responses)", () => {
     expect(sent[1].headers.get("X-Idempotency-Key")).not.toBe(sent[0].headers.get("X-Idempotency-Key"));
   });
 
+  it("explains why approval is disabled on the already approved revision", async () => {
+    current = detail({ review: "approved_manual" });
+    current.findings = [{
+      ...finding, finding_type: "missing_required_evidence:invoice_number",
+      severity: "warning", blocking: false, message: "invoice_number has no source evidence",
+    }];
+    const user = open();
+    expect(await screen.findByRole("heading", { name: "Approval recorded" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "View invoice history" })).toHaveAttribute("href", "/invoices/" + invoiceId);
+    expect(screen.getByText("This revision has already been approved.")).toBeVisible();
+    expect(screen.queryByText("Approval unavailable: approval blocked.")).not.toBeInTheDocument();
+    expect(button("Approve")).toBeDisabled();
+    expect(button("Save revision")).toBeEnabled();
+    expect(screen.getByText("Invoice number has no source evidence")).not.toBeVisible();
+    await user.click(screen.getByText("Non-blocking findings (1)"));
+    expect(screen.getByText("Invoice number has no source evidence")).toBeVisible();
+  });
+
   it.each([["Confirm duplicate", "confirm_duplicate"], ["Mark as different invoice", "mark_distinct"]])("guards %s and binds the current evidence", async (name, resolution) => {
     current = detail({ duplicate: true });
     const user = open();
@@ -236,4 +254,53 @@ it("puts unresolved blocking findings before the editable fields", async () => {
   expect(warning.compareDocumentPosition(vendor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(reason.compareDocumentPosition(vendor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(button("Approve")).toBeDisabled();
+});
+
+
+it("explains persisted parser warnings without rendering arbitrary provider values", async () => {
+  current = {
+    ...detail(),
+    findings: [{
+      ...finding, finding_type: "parser_warning:LOW_TEXT_COVERAGE",
+      message: "parser warning requires review", evidence_ids: [],
+    }, {
+      ...finding, finding_id: newerRevision, finding_type: "parser_warning:REGION_ROTATED",
+      message: "The amount table is rotated.", evidence_ids: [],
+    }],
+    evidence: [{
+      evidence_id: finding.finding_id, revision_id: revisionId, field_name: "invoice_date",
+      evidence_kind: "provider_signal", payload: { name: "ocr_used", value: false },
+      // Runtime evidence already contains both legacy strings and structured warnings.
+      parser_warnings: [
+        { code: "LOW_TEXT_COVERAGE", message: "Only the first page yielded text.", blocking: true },
+        "LOW_TEXT_COVERAGE",
+        "First legacy warning",
+        "Second legacy warning",
+        { code: "OCR_LANGUAGE_MISMATCH", message: "Read the <target> language in the original." },
+        { code: "OCR_LANGUAGE_MISMATCH", message: "Check the handwritten total." },
+        { unexpected: "Unrelated provider property" },
+      ] as unknown as string[],
+    }],
+  };
+  const user = open();
+  expect(await within(await screen.findByRole("region", { name: "Findings" })).findByText("Limited source text")).toBeVisible();
+  expect(screen.getAllByText(/compare the invoice fields with the original document/i)).toHaveLength(2);
+  expect(screen.getByText("REGION_ROTATED")).toBeVisible();
+  expect(screen.getByText("The amount table is rotated.")).toBeVisible();
+  expect(screen.queryByText(/without a field-specific explanation/i)).not.toBeInTheDocument();
+  expect(button("Approve")).toBeDisabled();
+
+  const evidence = screen.getByRole("region", { name: "Source evidence" });
+  await user.click(within(evidence).getByText("Source evidence"));
+  expect(within(evidence).getByText("OCR used: No")).toBeVisible();
+  expect(within(evidence).getAllByText("Limited source text")).toHaveLength(1);
+  expect(within(evidence).getByText("Unspecified parser warning")).toBeVisible();
+  expect(evidence).not.toHaveTextContent("[object Object]");
+  expect(within(evidence).getByText("Only the first page yielded text.")).toBeVisible();
+  expect(within(evidence).getByText("First legacy warning")).toBeVisible();
+  expect(within(evidence).getByText("Second legacy warning")).toBeVisible();
+  expect(within(evidence).getAllByText("OCR_LANGUAGE_MISMATCH")).toHaveLength(1);
+  expect(within(evidence).getByText("Read the <target> language in the original.")).toBeVisible();
+  expect(within(evidence).getByText("Check the handwritten total.")).toBeVisible();
+  expect(evidence).not.toHaveTextContent("Unrelated provider property");
 });

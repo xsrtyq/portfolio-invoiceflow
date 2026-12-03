@@ -71,6 +71,8 @@ export function SheetsPanel() {
   const configuration = resource.value;
   const blocked = command.busy || command.unknown || resource.loading || Boolean(resource.error);
   const draftOutdated = draft && configuration && draft.version !== configuration.version;
+  const sampleDraftEmpty = draft && !draft.spreadsheet && !draft.worksheet
+    && !Object.values(draft.mapping).some(Boolean);
 
   useEffect(() => {
     if (confirm || !focusAfterConfirmation.current) return;
@@ -164,6 +166,18 @@ export function SheetsPanel() {
             </select></label>
             {draft.mode !== "disabled" && (
               <>
+                {configuration?.mode === "not_configured" && (
+                  <button type="button" className="justify-self-start" disabled={blocked}
+                    aria-disabled={!sampleDraftEmpty} onClick={() => {
+                      if (!sampleDraftEmpty) return;
+                      setDraft({
+                        ...draft,
+                        spreadsheet: "synthetic-book",
+                        worksheet: "synthetic-tab",
+                        mapping: Object.fromEntries(columns.map(field => [field, field])) as SheetsColumnMapping,
+                      });
+                    }}>Fill sample settings</button>
+                )}
                 <label>Spreadsheet ID<input className={inputStyle} required maxLength={512} value={draft.spreadsheet}
                   onChange={(event) => setDraft({ ...draft, spreadsheet: event.target.value })} /></label>
                 <label>Worksheet ID<input className={inputStyle} required maxLength={512} value={draft.worksheet}

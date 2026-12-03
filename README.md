@@ -1,17 +1,29 @@
-# InvoiceFlow Portfolio Edition
+# InvoiceFlow
 
-Review and export invoices with a queue for exceptions and a history of
-decisions. This Portfolio Edition runs locally with a React UI, a FastAPI API,
-PostgreSQL, and three synthetic PDF fixtures. The worker uses deterministic
-fixture extraction and a mock spreadsheet adapter.
+**Auditable invoice review and automation for finance and operations teams.**
 
-[Engineering case study](docs/case-study.md) · [API specification](project/contracts.md)
+When an invoice needs a decision, open the original alongside the extracted
+fields, see why approval is blocked, and record the correction. Export
+approved revisions to CSV and follow how each result was reached.
+
+[Watch or download the two-minute workflow](docs/demo.webm) · [Run locally](#run-locally) · [Read the case study](docs/case-study.md)
+
+![InvoiceFlow review workspace with the rendered synthetic PDF, approval blocker and editable fields](docs/review-workspace.png)
+
+**Receive a PDF → review exceptions → approve a revision → export approved data.**
+If a simulated spreadsheet write times out after committing, InvoiceFlow
+checks the result before deciding whether another write is safe.
+
+The **Portfolio Edition** runs locally with three fixed synthetic PDFs,
+deterministic extraction and simulated Sheets synchronization.
 
 ## Run locally
 
 Install Docker with Compose and use PowerShell 7. The services bind to
 loopback. From this directory, start a disposable demo workspace and create a
-local operator.
+local operator. If a default host port is occupied, set
+`FRONTEND_HOST_PORT`, `API_HOST_PORT` or `POSTGRES_HOST_PORT` before starting
+and use the selected frontend port in your browser.
 
 ```powershell
 $env:COMPOSE_PROJECT_NAME = 'invoiceflow-demo-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
@@ -24,24 +36,24 @@ docker compose @demo exec -T -e INVOICEFLOW_OPERATOR_PASSWORD api python -B -m a
 Remove-Item Env:INVOICEFLOW_OPERATOR_PASSWORD
 ```
 
-Open [the local demo](http://127.0.0.1:5173) and sign in as `demo`. Start
-with `safe.pdf` from the sample downloads on the upload form, then exercise the
-other review states. Only the three unchanged sample PDFs can be processed.
+Open [the local demo](http://127.0.0.1:5173) and sign in as `demo`. Download a PDF
+from the upload form, upload it unchanged, then use its receipt to track
+processing. An invoice that needs a decision appears in **Review Queue**.
 
-| File | What to observe |
+| Sample | What to do |
 | --- | --- |
-| `safe.pdf` | Automatic approval. Leave Sheets unconfigured until the approval is visible. |
-| `uncertain.pdf` | Manual review. Set Subtotal to `85.00` and Tax to `0.00`, save the revision, then approve it. |
-| `duplicate.pdf` | The earlier invoice triggers a possible duplicate. Confirm it in the review flow. |
+| `safe.pdf` | Watch automatic approval. For an isolated approval demo, leave Sheets unconfigured. |
+| `uncertain.pdf` | Open the original PDF beside the review fields. The sample deliberately contains inconsistent amounts. For this synthetic exercise, enter Subtotal `85.00` and Tax `0.00`, save the revision, and approve it. |
+| `duplicate.pdf` | Upload after `safe.pdf` to see a possible duplicate. Review the match and record a decision. |
 
-After `safe.pdf` is approved, go to **Integrations**. Select `mock` mode,
-enter `synthetic-book` and `synthetic-tab`, and map each of the ten
-business columns to its displayed field name. Return to that invoice and
-select **Synchronize**. The worker records a simulated committed timeout,
-then confirms the mock write through reconciliation.
+To see recovery, open **Integrations → Edit Sheets configuration**, select
+**Mock**, choose **Fill sample settings**, then **Save configuration**. For an
+already approved invoice, open its details and choose **Synchronize** if the
+button is available. The worker simulates a write that completed before its
+response timed out. Open the recorded effect to see how it reconciled.
 
-After reviewing the remaining PDFs, use the **CSV snapshots** panel on
-**Integrations** to create and download a snapshot of approved invoices.
+Use **Integrations → CSV snapshots → Create CSV snapshot** and download the
+ready CSV. Only approved revisions are included.
 Use the same shell to remove the demo containers and volumes.
 
 ```powershell

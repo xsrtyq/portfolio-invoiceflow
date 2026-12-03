@@ -245,11 +245,15 @@ function Workspace({ invoiceId, ownerKey, generation, csrfToken, memory }: {
     if (focus) (next === "fields" ? fieldsTab : sourceTab).current?.focus();
   }
   const failure = readFailure instanceof ApiFailure ? readFailure : null;
+  const approved = Boolean(detail?.current_revision_id && detail.approved_revision_id === detail.current_revision_id
+    && (detail.state_axes.review_state === "approved_manual" || detail.state_axes.review_state === "approved_auto"));
   const unresolved = detail?.findings.filter((finding) => finding.blocking && finding.disposition === "unresolved").length ?? 0;
 
   return <section className="review-workspace" aria-labelledby={id + "-heading"}>
-    <Link to="/review">Back to Review Queue</Link>
-    <h1 id={id + "-heading"}>Review invoice</h1>
+    <header className="review-heading">
+      <Link to="/review">Back to Review Queue</Link>
+      <h1 id={id + "-heading"}>Review invoice</h1>
+    </header>
     {reading ? <LoadingState label="Loading current invoice" variant={detail ? "status" : "skeleton"} /> : null}
     {readFailure ? <ErrorState title={failure?.status === 404 ? "Invoice unavailable" : "Review workspace unavailable"}
       message={failure?.status === 404 ? "The invoice is absent or no longer available for review." : "The server did not return the current invoice and version."}
@@ -257,11 +261,18 @@ function Workspace({ invoiceId, ownerKey, generation, csrfToken, memory }: {
     {unavailable ? <section className="state-card" role="status"><h2>{detail.state_axes.lifecycle === "deleted" ? "Invoice deleted" : "Deletion pending"}</h2></section> : null}
     {detail && !unavailable ? <>
       <section className="panel review-context" aria-label="Invoice status">
-        <h2>{detail.display_identity}</h2>
+        <div className="review-context-header">
+          <div>
+            <h2>{detail.display_identity}</h2>
+            {detail.completed ? <p className="review-completed">Completed</p> : null}
+          </div>
+          {!conflict && !recovery.attempt ? <button type="button" disabled={reading || saving} onClick={() => void reload()}>Refresh review</button> : null}
+        </div>
         <StateAxes axes={detail.state_axes} synchronizeEligible={detail.action_eligibility.synchronize.allowed} />
-        <p>Current revision: {detail.current_revision_id ?? "None"}</p>
-        {detail.completed ? <strong>Completed</strong> : null}
-        {!conflict && !recovery.attempt ? <button type="button" disabled={reading || saving} onClick={() => void reload()}>Refresh review</button> : null}
+        <details className="review-revision">
+          <summary>Revision details</summary>
+          <p>Current revision: <code>{detail.current_revision_id ?? "None"}</code></p>
+        </details>
       </section>
       {notice ? <p className="state-card" role="status">{notice}</p> : null}
       {saving ? <LoadingState label="Sending review request" variant="status" /> : null}
@@ -305,20 +316,27 @@ function Workspace({ invoiceId, ownerKey, generation, csrfToken, memory }: {
       </div>
       <div className="review-split" data-view={view}>
         <div className="review-source" id={id + "-source"} role="tabpanel" aria-label="Source and evidence">
-          <SourcePreview invoiceId={invoiceId} generation={generation} />
+          <SourcePreview invoiceId={invoiceId} generation={generation} scrollablePdf />
           <ReviewEvidence evidence={detail.evidence} />
         </div>
         <div className="review-fields-panel" id={id + "-fields"} role="tabpanel" aria-label="Fields and findings">
+          {approved && <section className="panel review-approval-result" aria-label="Approval result">
+            <div>
+              <h2>Approval recorded</h2>
+              {canEdit && <p>To correct this invoice, edit the fields below and save a new revision.</p>}
+            </div>
+            <Link to={"/invoices/" + invoiceId}>View invoice history</Link>
+          </section>}
           <div className="panel">
-            {!detail.action_eligibility.approve.allowed && unresolved > 0 && <p className="state-card state-warning">
-              <strong>Approval is blocked.</strong> Resolve the blocking findings before approving this invoice.
+            {!approved && !detail.action_eligibility.approve.allowed && unresolved > 0 && <p className="state-card state-warning">
+              <strong>Approval is blocked.</strong> {unresolved === 1 ? "Address the finding below before approving." : "Address the findings below before approving."}
             </p>}
-            <FindingList findings={detail.findings} evidence={detail.evidence} />
+            <FindingList findings={detail.findings} evidence={detail.evidence} foldAdvisories={approved} />
           </div>
           <InvoiceFieldForm key={detail.current_revision_id ?? "no-revision"} draft={draft} canEdit={canEdit} dirty={dirty} disabled={blocked} fieldErrors={fieldErrors} onChange={change}
             onDiscard={() => { remember({}); setFieldErrors([]); setMutationFailure(null); }} onSave={save} />
           {dirty ? <p>Save or discard the draft before making a review decision.</p> : null}
-          <ReviewActions key={snapshot?.etag} detail={detail} disabled={blocked || dirty} onCommand={start} />
+          <ReviewActions key={snapshot?.etag} detail={detail} approved={approved} disabled={blocked || dirty} onCommand={start} />
         </div>
       </div>
     </> : null}

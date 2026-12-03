@@ -58,8 +58,9 @@ function DecisionDialog({ choice, identity, onCancel, onConfirm }: {
   </dialog>;
 }
 
-export function ReviewActions({ detail, disabled, onCommand }: {
+export function ReviewActions({ detail, approved, disabled, onCommand }: {
   detail: InvoiceDetail;
+  approved: boolean;
   disabled: boolean;
   onCommand(command: ReviewCommand): void;
 }) {
@@ -102,7 +103,8 @@ export function ReviewActions({ detail, disabled, onCommand }: {
       {actions.reopen.allowed || detail.state_axes.lifecycle === "rejected" ? control("reopen", actions.reopen) : null}
       {control("reprocess", actions.reprocess)}
     </div>
-    {!approval.allowed && approval.reason_code ? <p>Approval unavailable: {approval.reason_code.replaceAll("_", " ").toLowerCase()}.</p> : null}
+    {!approval.allowed && (approved ? <p>This revision has already been approved.</p>
+      : approval.reason_code ? <p>Approval unavailable: {approval.reason_code.replaceAll("_", " ").toLowerCase()}.</p> : null)}
     {choice && !disabled ? <DecisionDialog choice={choice} identity={detail.display_identity} onCancel={() => setChoice(null)} onConfirm={commit} /> : null}
   </section>;
 }

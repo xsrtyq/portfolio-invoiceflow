@@ -56,9 +56,16 @@ test("synthetic invoices reach approval, duplicate review, synchronization and C
   await expect(page.getByText("Not configured", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Edit Sheets configuration" }).click();
   await page.getByRole("combobox", { name: "Mode", exact: true }).selectOption("mock");
-  await page.getByLabel("Spreadsheet ID", { exact: true }).fill("synthetic-book");
-  await page.getByLabel("Worksheet ID", { exact: true }).fill("synthetic-tab");
-  for (const [label, field] of columns) await page.getByLabel(label + " column", { exact: true }).fill(field);
+  const settingsPath = "/api/v1/integrations/sheets";
+  const beforeSample = await (await page.request.get(settingsPath)).json();
+  const fillSample = page.getByRole("button", { name: "Fill sample settings", exact: true });
+  await fillSample.press("Enter");
+  await expect(fillSample).toBeFocused();
+  await expect(fillSample).toBeDisabled();
+  await expect(page.getByLabel("Spreadsheet ID", { exact: true })).toHaveValue("synthetic-book");
+  await expect(page.getByLabel("Worksheet ID", { exact: true })).toHaveValue("synthetic-tab");
+  for (const [label, field] of columns) await expect(page.getByLabel(label + " column", { exact: true })).toHaveValue(field);
+  expect(await (await page.request.get(settingsPath)).json()).toEqual(beforeSample);
   await page.getByRole("button", { name: "Save configuration", exact: true }).click();
   await expect(page.getByText("Mock/Demo", { exact: true })).toBeVisible();
 
