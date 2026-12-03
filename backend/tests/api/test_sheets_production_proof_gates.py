@@ -5,11 +5,13 @@ from uuid import UUID, uuid4
 
 import pytest
 import sqlalchemy as sa
+from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
 from huey import MemoryHuey
 
 from api.review_fixtures import migrated_engine, seed_review_invoice
 from api.test_sheets_configuration import MAPPING, ORIGIN, PASSWORD, PATH
+from app.application.integration_config import SheetsConfigurationChange, SheetsConfigurationService
 from app.application.process_invoice import ProcessingPipeline
 from app.core.config import load_sheets_production_settings
 from app.documents.conversion import ConvertedDocument
@@ -64,7 +66,7 @@ def start_case(engine, monkeypatch, tmp_path):
     monkeypatch.setenv("INVOICEFLOW_AUTH_WORKSPACE_SLUG", str(workspace))
     monkeypatch.setenv("INVOICEFLOW_AUTH_ALLOWED_ORIGINS", ORIGIN)
     monkeypatch.setenv("INVOICEFLOW_DOCUMENT_STORE_ROOT", str(tmp_path / "documents"))
-    return invoice_id, revision, workspace, etag
+    return actor, invoice_id, revision, workspace, etag
 
 
 @pytest.fixture
@@ -88,22 +90,29 @@ def _headers(csrf):
     return {"Origin": ORIGIN, "X-CSRF-Token": csrf, "X-Idempotency-Key": str(uuid4())}
 
 
-def _save(client, csrf, *, target=_PRODUCTION, version=0, mode="live", mapping=MAPPING):
+def _stage_live(actor, *, target=_PRODUCTION, version=0, mapping=MAPPING):
+    # The public API rejects live commands. Exercise proof consumers with
+    # historical state created through the same transactional service.
+    service = SheetsConfigurationService(app.state.database_engine)
+    service.save(actor_id=actor, idempotency_key=str(uuid4()), change=SheetsConfigurationChange(
+        version, "live", True, target, mapping,
+    ))
+
+
+def _request(actor, *, version=1, key=None):
+    service = SheetsConfigurationService(app.state.database_engine)
+    return jsonable_encoder(service.request_verification(
+        actor_id=actor, idempotency_key=key or str(uuid4()), configuration_version=version,
+    ))
+
+
+def _save(client, csrf, *, version, mode):
+    enabled = mode == "mock"
     response = client.put(PATH, headers=_headers(csrf), json={
-        "base_version": version, "mode": mode, "enabled": mode != "disabled",
-        "target": target if mode != "disabled" else None,
-        "column_mapping": mapping if mode != "disabled" else None,
+        "base_version": version, "mode": mode, "enabled": enabled,
+        "target": _PRODUCTION if enabled else None, "column_mapping": MAPPING if enabled else None,
     })
     assert response.status_code == 200, response.text
-    return response.json()
-
-
-def _request(client, csrf, *, version=1, headers=None):
-    response = client.post(f"{PATH}/verify", headers=headers or _headers(csrf), json={
-        "configuration_version": version,
-    })
-    assert response.status_code == 202, response.text
-    return response.json()
 
 
 def _projection(client, expected):
@@ -147,16 +156,16 @@ def _ready(workspace):
     "fault_artifact_changed", "missing_lane", "exact",
 ])
 def test_production_consumers_require_current_exact_proof(engine, start_case, binding, scenario):
-    _, _, workspace, _ = start_case
+    actor, _, _, workspace, _ = start_case
     target = {**_PRODUCTION}
     if scenario == "wrong_book":
         target["spreadsheet_id"] = "Production-book"
     if scenario == "wrong_tab":
         target["worksheet_id"] = "3"
     with TestClient(app, base_url=ORIGIN) as client:
-        csrf = _login(client)
-        _save(client, csrf, target=target)
-        receipt = _request(client, csrf)
+        _login(client)
+        _stage_live(actor, target=target)
+        receipt = _request(actor)
         old_proof = {
             "old": None,
             "wrong_digest": "c" * 64,
@@ -182,25 +191,26 @@ def test_production_consumers_require_current_exact_proof(engine, start_case, bi
 
 
 def test_legacy_accepts_unstamped_result_but_never_downgrades_stamped_proof(engine, start_case):
-    _, _, workspace, _ = start_case
+    actor, _, _, workspace, _ = start_case
     with TestClient(app, base_url=ORIGIN) as client:
-        csrf = _login(client)
-        _save(client, csrf, target=_SANDBOX)
-        baseline = _request(client, csrf)
+        _login(client)
+        _stage_live(actor, target=_SANDBOX)
+        baseline = _request(actor)
         _stage_result(engine, baseline, None)
         assert _projection(client, "verified")["verification_id"] == baseline["verification_id"]
         assert _ready(workspace)
-        stamped = _request(client, csrf)
+        stamped = _request(actor)
         _stage_result(engine, stamped, "a" * 64)
         assert _projection(client, "live_verification_pending")["verification_id"] is None
         assert not _ready(workspace)
 
 
 def test_worker_disposes_of_a_late_production_composite(engine, start_case, binding, monkeypatch):
+    actor, *_ = start_case
     with TestClient(app, base_url=ORIGIN) as client:
-        csrf = _login(client)
-        _save(client, csrf)
-        receipt = _request(client, csrf)
+        _login(client)
+        _stage_live(actor)
+        receipt = _request(actor)
         verification_id = UUID(receipt["verification_id"])
         times = iter((1.0, 1.0, 1.0, 1000.0))
         monkeypatch.setattr(sheets_verification_task, "monotonic", lambda: next(times))
@@ -256,10 +266,10 @@ def _process_proof(engine, receipt, binding, *, faults=SHEETS_FAULT_CHECKS, veri
 
 
 def test_manual_and_auto_effects_wait_for_proof_and_explicit_retry_rechecks_it(start_case, binding):
-    manual_id, revision, workspace, etag = start_case
+    actor, manual_id, revision, workspace, etag = start_case
     with TestClient(app, base_url=ORIGIN) as client:
         csrf = _login(client)
-        _save(client, csrf)
+        _stage_live(actor)
         approved = client.post(
             f"/api/v1/invoices/{manual_id}/approve", headers={**_headers(csrf), "If-Match": etag},
             json={"revision_id": str(revision)},
@@ -299,14 +309,14 @@ def test_manual_and_auto_effects_wait_for_proof_and_explicit_retry_rechecks_it(s
             task(effect_id)
         assert calls == []
 
-        mismatched = _request(client, csrf)
+        mismatched = _request(actor)
         _stage_result(engine, mismatched, "c" * 64)
         assert dispatch() == set()
         for effect_id in effects.values():
             task(effect_id)
         assert calls == []
 
-        valid = _request(client, csrf)
+        valid = _request(actor)
         assert _process_proof(engine, valid, binding) == "verified"
         assert _projection(client, "verified")["verification_id"] == valid["verification_id"]
         assert dispatch() == set(effects.values())
@@ -320,7 +330,7 @@ def test_manual_and_auto_effects_wait_for_proof_and_explicit_retry_rechecks_it(s
             headers = {**_headers(csrf), "If-Match": client.get(invoice_path).headers["etag"]}
             return client.post(f"{retry_path}/retry", headers=headers, json={"reason": "synthetic retry"})
 
-        new = _request(client, csrf)
+        new = _request(actor)
         assert _projection(client, "live_verification_pending")["verification_id"] == new["verification_id"]
         assert client.get(retry_path).json()["retry_eligible"] == {"allowed": False, "reason_code": "RETRY_NOT_ALLOWED"}
         rejected = retry()
@@ -329,28 +339,29 @@ def test_manual_and_auto_effects_wait_for_proof_and_explicit_retry_rechecks_it(s
         assert _projection(client, "failed")["verification_id"] == new["verification_id"]
         assert retry().status_code == 409
         assert dispatch() == set()
-        fresh = _request(client, csrf)
+        fresh = _request(actor)
         assert _process_proof(engine, fresh, binding) == "verified"
         assert retry().status_code == 202
 
 
 def test_mapping_save_between_claim_and_finalize_keeps_original_receipt(start_case, binding):
+    actor, *_ = start_case
     with TestClient(app, base_url=ORIGIN) as client:
         csrf = _login(client)
-        _save(client, csrf)
-        headers = _headers(csrf)
-        receipt = _request(client, csrf, headers=headers)
+        _stage_live(actor)
+        verification_key = str(uuid4())
+        receipt = _request(actor, key=verification_key)
 
         def save_while_claimed(grant):
             assert grant.configuration_version == 1 and grant.column_mapping == MAPPING
-            _save(client, csrf, version=1, mapping={**MAPPING, "total": "new total"})
+            _stage_live(actor, version=1, mapping={**MAPPING, "total": "new total"})
             return CredentialedVerificationResult(SHEETS_CREDENTIAL_CHECKS, binding_digest=binding.digest)
 
         engine = app.state.database_engine
         assert _process_proof(engine, receipt, binding, verifier=save_while_claimed) == "stale"
-        assert _request(client, csrf, headers=headers) == receipt
+        assert _request(actor, key=verification_key) == receipt
         assert _projection(client, "live_verification_pending")["verification_id"] is None
-        fresh = _request(client, csrf, version=2)
+        fresh = _request(actor, version=2)
         assert _process_proof(engine, fresh, binding) == "verified"
         assert _projection(client, "verified")["verification_id"] == fresh["verification_id"]
         with engine.connect() as connection:

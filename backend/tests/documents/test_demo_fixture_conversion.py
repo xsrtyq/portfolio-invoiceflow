@@ -23,8 +23,8 @@ def test_only_exact_synthetic_pdf_bytes_are_converted(name):
     assert convert_demo_fixture(SampleStore(sample), key, "application/pdf") == ConvertedDocument(name)
     for modified in (sample + b" ", sample + b"x" * 4096, sample[1:]):
         assert convert_demo_fixture(SampleStore(modified), key, "application/pdf") == ConversionFailure(
-            ConversionFailureCode.MALFORMED,
+            ConversionFailureCode.DEMO_SAMPLE_REQUIRED,
         )
     assert convert_demo_fixture(SampleStore(sample), key, "image/png") == ConversionFailure(
-        ConversionFailureCode.MALFORMED,
+        ConversionFailureCode.DEMO_SAMPLE_REQUIRED,
     )
