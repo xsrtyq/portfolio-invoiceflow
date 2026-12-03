@@ -72,10 +72,13 @@ _COMMON_ERROR_CODES = [
 ]
 
 
-def _error(code: str, status: int, *, etag: str | None = None) -> JSONResponse:
+def _error(
+    code: str, status: int, *, etag: str | None = None,
+    message: str = "The request could not be accepted.",
+) -> JSONResponse:
     disposition = "reauthenticate" if code.startswith("SESSION_") else "reload_current" if etag else "none"
     body = ErrorResponse(
-        code=code, message="The request could not be accepted.", request_id=uuid4(), field_errors=[],
+        code=code, message=message, request_id=uuid4(), field_errors=[],
         retry=RetryInfo(disposition=disposition, retry_after_seconds=None), current_etag=etag,
     )
     return JSONResponse(

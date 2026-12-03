@@ -25,5 +25,6 @@ respective distributions under their own terms.
 | PostgreSQL | [PostgreSQL License](https://www.postgresql.org/about/licence/) |
 
 The three invoice PDFs in `backend/tests/fixtures/invoices/` are synthetic
-InvoiceFlow fixtures. Their document bytes are also used to identify the
-three supported inputs in the demonstration.
+InvoiceFlow fixtures. The upload page serves byte-identical copies from
+`frontend/public/samples/`, and the worker recognizes those exact bytes.
+The review screenshot was captured in InvoiceFlow using `uncertain.pdf`.

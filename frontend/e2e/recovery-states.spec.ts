@@ -1,5 +1,5 @@
 import { expect, test, type APIResponse, type Page } from "@playwright/test";
-import type { EditRevisionRequest, ExternalEffect, InvoiceDetail, ReconcileRequest, SheetsConfiguration, SheetsVerification } from "../src/api/generated";
+import type { EditRevisionRequest, ExternalEffect, InvoiceDetail, ReconcileRequest, SheetsConfiguration } from "../src/api/generated";
 import { openSafeInvoice, signIn } from "./fixtures";
 
 async function readSyntheticDemoInvoice(page: Page) {
@@ -220,12 +220,9 @@ test("reauthenticating after a rejected approval requires an explicit new decisi
   expect(approvalRequests).toBe(1);
 });
 
-test("Sheets verification shows accepted work as pending and polls for a safe worker failure", async ({ page }) => {
+test("Legacy live Sheets displays historical evidence and only offers mock or disabled", async ({ page }) => {
   await signIn(page);
-  const verification: SheetsVerification = {
-    state: "live_verification_pending", verification_id: null,
-    evidence_scopes_completed: [], credentialed_checks: [], deterministic_fault_checks: [],
-  };
+  const requestId = "9d75ff0e-cd63-4a55-9d23-483c3308c4a3";
   const configuration: SheetsConfiguration = {
     configuration_id: "a51f1d0c-1724-4eba-8595-c165ed18055e", version: 4, mode: "live", enabled: true,
     target: { spreadsheet_id: "synthetic-book", worksheet_id: "synthetic-tab" },
@@ -233,44 +230,23 @@ test("Sheets verification shows accepted work as pending and polls for a safe wo
       invoice_id: "A", vendor_name: "B", invoice_number: "C", invoice_date: "D", due_date: "E",
       currency: "F", subtotal: "G", tax: "H", total: "I", approved_at: "J",
     },
-    verification,
+    verification: {
+      state: "failed", verification_id: "0f462d8a-8671-4254-9564-b92e252b50b5",
+      evidence_scopes_completed: [], credentialed_checks: [], deterministic_fault_checks: [],
+      failure_category: "PERMISSION", request_id: requestId,
+    },
   };
-  const receipt = { ...verification, verification_id: "0f462d8a-8671-4254-9564-b92e252b50b5" };
-  const requestId = "9d75ff0e-cd63-4a55-9d23-483c3308c4a3";
-  const requests: unknown[] = [];
-  let reportFailure = false;
-  await page.route("**/api/v1/integrations/sheets", async route => {
-    if (route.request().method() !== "GET") return route.abort();
-    return route.fulfill({ json: reportFailure ? {
-      ...configuration, verification: { ...receipt, state: "failed", failure_category: "PERMISSION", request_id: requestId },
-    } : configuration });
-  });
-  await page.route("**/api/v1/integrations/sheets/verify", async route => {
-    const request = route.request();
-    expect(request.method()).toBe("POST");
-    requests.push(request.postDataJSON());
-    return route.fulfill({ status: 202, json: receipt });
-  });
-
+  await page.route("**/api/v1/integrations/sheets", async route => route.fulfill({ json: configuration }));
   await page.getByRole("link", { name: "Integrations", exact: true }).click();
   const sheets = page.getByRole("region", { name: "Google Sheets", exact: true });
-  const verify = sheets.getByRole("button", { name: "Verify live configuration" });
-  const verified = sheets.getByText("Verified", { exact: true });
-  await verify.click();
-  await expect(sheets.getByRole("status")).toHaveText("Live verification requested.");
-  await expect(sheets.getByText("Live verification pending", { exact: true })).toBeVisible();
-  await expect(sheets.getByText(receipt.verification_id, { exact: true })).toBeVisible();
-  await expect(verified).toBeHidden();
-  await expect(verify).toBeHidden();
-  await expect(sheets.getByRole("alert")).toHaveCount(0);
-
-  reportFailure = true;
-  const failure = sheets.getByRole("alert");
-  await expect(failure.getByRole("heading", { name: "Live verification failed" })).toBeVisible({ timeout: 8_000 });
-  await expect(failure.getByText("PERMISSION", { exact: true })).toBeVisible();
-  await expect(failure.getByText(requestId, { exact: true })).toBeVisible();
-  await expect(verified).toBeHidden();
-  expect(requests).toEqual([{ configuration_version: configuration.version }]);
+  await expect(sheets.getByText("Legacy live configuration", { exact: true })).toBeVisible();
+  await expect(sheets.getByRole("alert").getByText(requestId, { exact: true })).toBeVisible();
+  await expect(sheets.getByRole("button", { name: "Verify live configuration" })).toHaveCount(0);
+  await sheets.getByRole("button", { name: "Edit Sheets configuration" }).click();
+  const mode = sheets.getByRole("combobox", { name: "Mode" });
+  await expect(mode).toHaveValue("disabled");
+  await expect(mode.locator("option")).toHaveText(["Disabled", "Mock"]);
+  await expect(mode.getByRole("option").filter({ hasText: "Live" })).toHaveCount(0);
 });
 
 async function checkSheetsRecovery(page: Page) {

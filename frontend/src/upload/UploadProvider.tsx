@@ -22,7 +22,6 @@ type UploadContextValue = {
 };
 
 const UploadContext = createContext<UploadContextValue | null>(null);
-const supported = new Set(["application/pdf", "image/jpeg", "image/png"]);
 const editable = new Set<Phase>(["idle", "rejected", "accepted"]);
 
 /** Above the login route: reauthentication/navigation never creates a new command. */
@@ -74,7 +73,7 @@ export function UploadProvider({ children }: PropsWithChildren) {
     if (files.length === 0) return;
     if (files.length !== 1) { setValidation("Choose exactly one invoice document."); return; }
     const selected = files[0];
-    if (!supported.has(selected.type)) { setValidation("Choose a PDF, JPEG or PNG document."); return; }
+    if (selected.type !== "application/pdf") { setValidation("Choose an unchanged sample PDF from this page."); return; }
     if (selected.size === 0 || selected.size > 5 * 1024 * 1024) {
       setValidation("Choose a non-empty document no larger than 5 MiB."); return;
     }

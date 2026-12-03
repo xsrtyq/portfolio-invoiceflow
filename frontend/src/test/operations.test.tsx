@@ -258,33 +258,21 @@ describe("Integrations", () => {
     expect(screen.queryByText("Verified", { exact: true })).not.toBeInTheDocument();
   });
 
-  it("polls the accepted live verification ID and reports a worker permission failure", async () => {
-    let immediateReads = 0;
-    let started = false;
-    const fetch = mockApi((path, init) => {
-      if (path === "/api/v1/integrations/sheets/verify") {
-        expect(JSON.parse(String(init?.body))).toEqual({ configuration_version: 4 });
-        started = true;
-        return reply({ ...live.verification, verification_id: verificationId }, 202);
-      }
-      if (path === "/api/v1/integrations/sheets") {
-        if (!started) return reply(live);
-        immediateReads += 1;
-        if (immediateReads === 1) return reply(live);
-        return reply({ ...live, verification: { ...live.verification, verification_id: verificationId,
-          state: "failed", failure_category: "PERMISSION", request_id: approvedId } });
-      }
+  it("shows a historical live verification failure without offering a new request", async () => {
+    const fetch = mockApi((path) => {
+      if (path === "/api/v1/integrations/sheets") return reply({
+        ...live, verification: { ...live.verification, verification_id: verificationId,
+          state: "failed", failure_category: "PERMISSION", request_id: approvedId },
+      });
       throw new Error(path);
     });
     open("integrations");
-    fireEvent.click(await screen.findByRole("button", { name: "Verify live configuration" }));
-    expect(await screen.findByText("Live verification requested.")).toBeVisible();
-    expect(screen.getByText("Live verification pending")).toBeVisible();
-    expect(screen.queryByText("Verified", { exact: true })).not.toBeInTheDocument();
-    const failure = await screen.findByRole("alert", undefined, { timeout: 4000 });
+    const failure = await screen.findByRole("alert");
+    expect(failure).toHaveTextContent("historical verification result");
     expect(failure).toHaveTextContent("PERMISSION");
     expect(failure).toHaveTextContent(approvedId);
-    expect(fetch.mock.calls.filter(([path]) => String(path).endsWith("/verify"))).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Verify live configuration" })).not.toBeInTheDocument();
+    expect(fetch.mock.calls.filter(([path]) => String(path).endsWith("/verify"))).toHaveLength(0);
   });
 
   it("replays an uncertain CSV creation only on request with the same original key", async () => {

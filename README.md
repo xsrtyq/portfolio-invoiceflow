@@ -25,8 +25,8 @@ Remove-Item Env:INVOICEFLOW_OPERATOR_PASSWORD
 ```
 
 Open [the local demo](http://127.0.0.1:5173) and sign in as `demo`. Start
-with `safe.pdf` from the [synthetic PDFs](backend/tests/fixtures/invoices/),
-then exercise the other review states.
+with `safe.pdf` from the sample downloads on the upload form, then exercise the
+other review states. Only the three unchanged sample PDFs can be processed.
 
 | File | What to observe |
 | --- | --- |

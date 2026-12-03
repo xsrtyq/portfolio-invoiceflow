@@ -110,12 +110,12 @@ for (const { name, width, height } of viewports) {
       const uploadArea = page.getByRole("region", { name: "Upload invoice", exact: true });
       const file = uploadArea.getByRole("button", { name: "Invoice document", exact: true });
       const upload = uploadArea.getByRole("button", { name: "Upload invoice", exact: true });
-      await expect(file).toHaveAccessibleDescription(/One file · up to 5 MiB/);
+      await expect(file).toHaveAccessibleDescription(/This demo only processes these three synthetic PDFs/);
       const [invalidChoice] = await Promise.all([page.waitForEvent("filechooser"), file.press("Enter")]);
       await invalidChoice.setFiles({ name: "unsupported.txt", mimeType: "text/plain", buffer: Buffer.from("synthetic") });
-      await expect(uploadArea.getByRole("alert")).toHaveText("Choose a PDF, JPEG or PNG document.");
+      await expect(uploadArea.getByRole("alert")).toHaveText("Choose an unchanged sample PDF from this page.");
       await expect(file).toHaveAttribute("aria-invalid", "true");
-      await expect(file).toHaveAccessibleDescription(/Choose a PDF, JPEG or PNG document/);
+      await expect(file).toHaveAccessibleDescription(/Choose an unchanged sample PDF from this page/);
       await expect(upload).toBeDisabled();
       await expectNoSevereViolations(page, "File picker with validation error");
 

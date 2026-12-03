@@ -42,6 +42,13 @@ test("synthetic invoices reach approval, duplicate review, synchronization and C
   await signIn(page);
   await page.getByRole("link", { name: "Invoices", exact: true }).click();
   await expect(page.getByText("No invoices found", { exact: true })).toBeVisible();
+  for (const name of ["safe", "uncertain", "duplicate"] as const) {
+    const sample = page.getByRole("link", { name: new RegExp(name + "\\.pdf") });
+    await expect(sample).toHaveAttribute("download", name + ".pdf");
+    const response = await page.request.get((await sample.getAttribute("href"))!);
+    expect(response.ok()).toBe(true);
+    expect(await response.body()).toEqual(await readFile(resolve("../backend/tests/fixtures/invoices", name + ".pdf")));
+  }
   const safeId = await upload(page, "safe");
   await expect.poll(async () => (await readInvoice(page, safeId)).state_axes, { timeout: 30_000 })
     .toMatchObject({ processing_state: "succeeded", review_state: "approved_auto", external_effect_state: "not_required" });
@@ -65,6 +72,27 @@ test("synthetic invoices reach approval, duplicate review, synchronization and C
   await expect.poll(async () => (await readInvoice(page, safeId)).state_axes, { timeout: 30_000 })
     .toMatchObject({ processing_state: "succeeded", review_state: "approved_auto", external_effect_state: "succeeded" });
   const safe = await readInvoice(page, safeId);
+  const configPath = "/api/v1/integrations/sheets";
+  const current = await (await page.request.get(configPath)).json();
+  const session = await (await page.request.get("/api/v1/session")).json();
+  const auth = () => ({
+    origin: new URL(page.url()).origin, "x-csrf-token": session.csrf_token, "x-idempotency-key": randomUUID(),
+  });
+  const rejectedLive = await page.request.put(configPath, { headers: auth(), data: {
+    base_version: current.version, mode: "live", enabled: true,
+    target: current.target, column_mapping: current.column_mapping,
+  } });
+  const rejectedVerify = await page.request.post(configPath + "/verify", { headers: auth(), data: {
+    configuration_version: current.version,
+  } });
+  for (const rejected of [rejectedLive, rejectedVerify]) {
+    expect(rejected.status()).toBe(409);
+    expect(await rejected.json()).toMatchObject({ code: "LIVE_SHEETS_UNAVAILABLE" });
+  }
+  expect(await (await page.request.get(configPath)).json()).toEqual(current);
+  const afterRejections = await readInvoice(page, safeId);
+  expect(afterRejections.approved_revision_id).toBe(safe.approved_revision_id);
+  expect(afterRejections.external_effects).toEqual(safe.external_effects);
   expect(safe.external_effects).toHaveLength(1);
   expect(safe.external_effects[0]).toMatchObject({
     state: "succeeded",
@@ -166,4 +194,30 @@ test("synthetic invoices reach approval, duplicate review, synchronization and C
   expect(header).toBe("\uFEFFinvoice_id,vendor_name,invoice_number,invoice_date,due_date,currency,subtotal,tax,total,approved_at");
   const exportedIds = rows.map(row => row.split(",", 1)[0]).sort();
   expect(exportedIds).toEqual([safeId, uncertainId].sort());
+});
+
+test("a preflight-valid non-sample reports the Portfolio Edition limit", async ({ page }) => {
+  await signIn(page);
+  const session = await (await page.request.get("/api/v1/session")).json();
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 96;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#626a91";
+    ctx.fillRect(0, 0, 96, 96);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  const accepted = await page.request.post("/api/v1/invoices", {
+    headers: { origin: new URL(page.url()).origin, "x-csrf-token": session.csrf_token, "x-idempotency-key": randomUUID() },
+    multipart: { document: { name: "synthetic-non-sample.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") } },
+  });
+  expect(accepted.status()).toBe(202);
+  const receipt: UploadReceipt = await accepted.json();
+  await expect.poll(async () => (await readInvoice(page, receipt.invoice_id)).state_axes.processing_state, {
+    timeout: 25_000,
+  }).toBe("failed_permanent");
+  await page.goto("/runs?invoice=" + receipt.invoice_id + "&run=" + receipt.run_id);
+  await expect(page.getByText(/This demo only processes the three sample PDFs/)).toBeVisible();
+  await expect(page.getByText("DEMO_SAMPLE_REQUIRED", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry processing", exact: true })).toHaveCount(0);
 });

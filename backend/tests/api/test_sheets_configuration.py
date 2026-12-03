@@ -8,6 +8,7 @@ from threading import Barrier, Event
 from time import monotonic
 from uuid import UUID, uuid4
 
+from fastapi.encoders import jsonable_encoder
 from fastapi.testclient import TestClient
 import pytest
 import sqlalchemy as sa
@@ -15,6 +16,7 @@ import sqlalchemy as sa
 from api.review_fixtures import migrated_engine, seed_review_invoice
 from app.main import app
 from app.application import integration_config
+from app.application.review_commands import ReviewCommandError
 from app.persistence.models.core import command_receipt, extraction_revision, invoice, operator_account
 from app.persistence.models.effects import (
     external_effect,
@@ -118,18 +120,18 @@ def test_first_start_disabled_and_mock_are_truthful_read_projections(engine, cas
     assert _state_keys(first) == ("not_configured", 0, "not_configured", None)
     assert all(first.json()[field] is None for field in ("configuration_id", "target", "column_mapping"))
     assert first.headers[RISK_HEADER] == "false"
-    assert case.verify(1).json()["code"] == "CONFIGURATION_NOT_READY"
+    assert case.verify(1).json()["code"] == "LIVE_SHEETS_UNAVAILABLE"
 
     assert _state_keys(case.save(0, "disabled")) == ("disabled", 1, "not_applicable", None)
     assert case.client.get(PATH).json()["target"] is None
-    assert case.verify(1).json()["code"] == "CONFIGURATION_NOT_READY"
+    assert case.verify(1).json()["code"] == "LIVE_SHEETS_UNAVAILABLE"
 
     mock = case.save(1)
     assert _state_keys(mock) == ("mock", 2, "mock_demo", None)
     assert mock.json() == case.client.get(PATH).json()
     assert mock.json()["verification"]["evidence_scopes_completed"] == []
     assert (mock.json()["target"], mock.json()["column_mapping"]) == (TARGET, MAPPING)
-    assert case.verify(2).json()["code"] == "CONFIGURATION_NOT_READY"
+    assert case.verify(2).json()["code"] == "LIVE_SHEETS_UNAVAILABLE"
     with engine.connect() as connection:
         for table in (sheets_destination, external_effect, sheets_verification):
             assert not _rows(connection, table, case)
@@ -186,6 +188,24 @@ def test_first_save_race_and_receipts_preserve_original_version(engine, case):
         assert len({row["configuration_id"] for row in _rows(connection, integration_configuration_version, case)}) == 1
 
 
+def _seed_legacy_live(engine, case, base):
+    # Recreate a version written by an older edition without reopening the public command.
+    return integration_config.SheetsConfigurationService(engine).save(
+        actor_id=case.actor, idempotency_key=str(uuid4()),
+        change=integration_config.SheetsConfigurationChange(base, "live", True, TARGET, MAPPING),
+    )
+
+
+def _legacy_verify(engine, case, version, headers=None):
+    service = integration_config.SheetsConfigurationService(
+        engine, verification_delivery=getattr(case.client.app.state, "sheets_verification_delivery", None),
+    )
+    return jsonable_encoder(service.request_verification(
+        actor_id=case.actor, idempotency_key=(headers or case.headers())["X-Idempotency-Key"],
+        configuration_version=version,
+    ))
+
+
 def test_verification_acceptance_receipt_and_evidence_are_version_bound(engine, case, monkeypatch):
     published = []
 
@@ -198,20 +218,21 @@ def test_verification_acceptance_receipt_and_evidence_are_version_bound(engine, 
         published.append(verification_id)
 
     monkeypatch.setattr(case.client.app.state, "sheets_verification_delivery", inspect_committed_intent, raising=False)
-    assert _state_keys(case.save(0, "live")) == ("live", 1, "live_verification_pending", None)
-    assert case.verify(2).json()["code"] == "CONFIGURATION_CONFLICT"
+    _seed_legacy_live(engine, case, 0)
+    with pytest.raises(ReviewCommandError, match="CONFIGURATION_CONFLICT"):
+        _legacy_verify(engine, case, 2)
     headers = case.headers()
-    accepted = case.verify(1, headers=headers)
-    assert accepted.status_code == 202
-    pending = accepted.json()
+    pending = _legacy_verify(engine, case, 1, headers)
     verification_id = UUID(pending["verification_id"])
     assert published == [verification_id]
     assert pending["state"] == "live_verification_pending"
     assert pending["credentialed_checks"] == pending["deterministic_fault_checks"] == pending["evidence_scopes_completed"] == []
     assert case.client.get(PATH).json()["verification"] == pending
-    assert case.verify(1, headers=headers).json() == pending
-    assert case.verify(1).json()["code"] == "VERIFICATION_IN_PROGRESS"
-    assert case.verify(2, headers=headers).json()["code"] == "IDEMPOTENCY_CONFLICT"
+    assert _legacy_verify(engine, case, 1, headers) == pending
+    with pytest.raises(ReviewCommandError, match="VERIFICATION_IN_PROGRESS"):
+        _legacy_verify(engine, case, 1)
+    with pytest.raises(ReviewCommandError, match="IDEMPOTENCY_CONFLICT"):
+        _legacy_verify(engine, case, 2, headers)
     assert published == [verification_id]
 
     with engine.begin() as connection:
@@ -222,9 +243,9 @@ def test_verification_acceptance_receipt_and_evidence_are_version_bound(engine, 
     assert (failed["verification_id"], failed["failure_category"], failed["state"], failed["request_id"]) == (
         str(verification_id), "PERMISSION", "failed", pending["request_id"],
     )
-    assert case.verify(1, headers=headers).json() == pending
+    assert _legacy_verify(engine, case, 1, headers) == pending
 
-    second = case.verify(1).json()
+    second = _legacy_verify(engine, case, 1)
     assert second["verification_id"] != pending["verification_id"]
     with engine.begin() as connection:
         connection.execute(sa.update(sheets_verification).where(
@@ -245,7 +266,7 @@ def test_verification_acceptance_receipt_and_evidence_are_version_bound(engine, 
     verified = case.client.get(PATH).json()["verification"]
     assert verified["state"] == "verified" and verified["verified_at"] is not None
     assert set(verified["deterministic_fault_checks"]) == set(FAULTS)
-    assert _state_keys(case.save(1, "live")) == ("live", 2, "live_verification_pending", None)
+    _seed_legacy_live(engine, case, 1)
     assert _state_keys(case.client.get(PATH)) == ("live", 2, "live_verification_pending", None)
 
 
@@ -256,19 +277,18 @@ def test_failed_wakeup_keeps_pending_intent_replayable(engine, case, monkeypatch
         raise RuntimeError(secret)
 
     monkeypatch.setattr(case.client.app.state, "sheets_verification_delivery", failed_delivery, raising=False)
-    assert case.save(0, "live").status_code == 200
+    _seed_legacy_live(engine, case, 0)
     headers = case.headers()
-    response = case.verify(1, headers=headers)
-    assert response.status_code == 202
-    assert case.verify(1, headers=headers).json() == response.json()
-    assert case.client.get(PATH).json()["verification"] == response.json()
+    response = _legacy_verify(engine, case, 1, headers)
+    assert _legacy_verify(engine, case, 1, headers) == response
+    assert case.client.get(PATH).json()["verification"] == response
     assert secret not in caplog.text
     with engine.connect() as connection:
         assert len(_rows(connection, sheets_verification, case)) == 1
 
 
 def test_reconnect_resolves_committed_verification_and_replay_keeps_the_receipt(engine, case, monkeypatch):
-    assert case.save(0, "live").status_code == 200
+    _seed_legacy_live(engine, case, 0)
 
     class UnacknowledgedVerificationCommit(integration_config.UnitOfWork):
         def commit(self):
@@ -278,10 +298,9 @@ def test_reconnect_resolves_committed_verification_and_replay_keeps_the_receipt(
     headers = case.headers()
     with monkeypatch.context() as patch:
         patch.setattr(integration_config, "UnitOfWork", UnacknowledgedVerificationCommit)
-        accepted = case.verify(1, headers=headers)
-    assert accepted.status_code == 202
-    assert accepted.json() == case.verify(1, headers=headers).json()
-    assert accepted.json() == case.client.get(PATH).json()["verification"]
+        accepted = _legacy_verify(engine, case, 1, headers)
+    assert accepted == _legacy_verify(engine, case, 1, headers)
+    assert accepted == case.client.get(PATH).json()["verification"]
     with engine.connect() as connection:
         assert len(_rows(connection, sheets_verification, case)) == 1
         verify_receipts = [
@@ -425,6 +444,49 @@ def test_policy_b_rolls_back_cancellation_and_preserves_frozen_history(engine, c
     assert replayed.json() == saved.json() and replayed.headers[RISK_HEADER] == "true"
 
 
+def test_public_live_rejections_and_return_to_mock_keep_committed_effect(engine, case):
+    approved = _approved_invoice(engine, case)
+    assert case.save(0).status_code == 200
+    effect_id = _intent(engine, case, approved)
+    with engine.begin() as connection:
+        grant = claim_effect(connection, effect_id=effect_id)
+        assert grant is not None
+        assert finalize_effect(connection, grant=grant, result=EffectWriteResult())
+
+    def snapshot():
+        with engine.connect() as connection:
+            effect = dict(connection.execute(sa.select(external_effect).where(
+                external_effect.c.effect_id == effect_id,
+            )).mappings().one())
+            attempt = dict(connection.execute(sa.select(external_effect_attempt).where(
+                external_effect_attempt.c.effect_id == effect_id,
+            )).mappings().one())
+            return effect, attempt
+
+    saved = case.client.get(PATH).json()
+    original = snapshot()
+    attempted = case.save(1, "live")
+    assert (attempted.status_code, attempted.json()["code"]) == (409, "LIVE_SHEETS_UNAVAILABLE")
+    assert case.client.get(PATH).json() == saved
+
+    _seed_legacy_live(engine, case, 1)
+    legacy = case.client.get(PATH).json()
+    assert (legacy["mode"], legacy["version"]) == ("live", 2)
+    verified = case.verify(2)
+    assert (verified.status_code, verified.json()["code"]) == (409, "LIVE_SHEETS_UNAVAILABLE")
+    assert case.client.get(PATH).json() == legacy
+    with engine.connect() as connection:
+        assert not _rows(connection, sheets_verification, case)
+        assert {row["version"] for row in _rows(connection, integration_configuration_version, case)} == {1, 2}
+        assert all(row["operation"] != "verifySheetsConfiguration" for row in _rows(connection, command_receipt, case))
+
+    assert _state_keys(case.save(2))[:2] == ("mock", 3)
+    assert snapshot() == original
+    detail = case.client.get(f"/api/v1/invoices/{approved[0]}").json()
+    assert detail["approved_revision_id"] == str(approved[1])
+    assert len(detail["external_effects"]) == 1
+
+
 def test_openapi_preserves_closed_body_and_declares_the_risk_header():
     document = app.openapi()
     # FastAPI emits request-model references into the document components shared with the response.
@@ -437,4 +499,7 @@ def test_openapi_preserves_closed_body_and_declares_the_risk_header():
         header = resources[method]["responses"]["200"]["headers"][RISK_HEADER]
         assert header["schema"] == {"type": "string", "enum": ["true", "false"]}
     assert document["components"]["schemas"]["SheetsConfiguration"]["additionalProperties"] is False
-    assert document["paths"][f"{PATH}/verify"]["post"]["operationId"] == "verifySheetsConfiguration"
+    verify = document["paths"][f"{PATH}/verify"]["post"]
+    assert verify["operationId"] == "verifySheetsConfiguration"
+    assert set(verify["responses"]) == {"400", "401", "403", "409", "500", "503"}
+    assert "LIVE_SHEETS_UNAVAILABLE" in verify["x-error-codes"]

@@ -20,7 +20,7 @@ _FIXTURE_BYTE_LIMIT = 4096
 
 def convert_demo_fixture(store: DocumentStore, storage_key: UUID, media_type: str) -> ConversionOutcome:
     if media_type != "application/pdf":
-        return ConversionFailure(ConversionFailureCode.MALFORMED)
+        return ConversionFailure(ConversionFailureCode.DEMO_SAMPLE_REQUIRED)
     try:
         with store.open_read(storage_key) as source:
             data = source.read(_FIXTURE_BYTE_LIMIT + 1)
@@ -33,4 +33,4 @@ def convert_demo_fixture(store: DocumentStore, storage_key: UUID, media_type: st
         for name, expected in FIXTURE_DIGESTS.items():
             if digest == expected:
                 return ConvertedDocument(name)
-    return ConversionFailure(ConversionFailureCode.MALFORMED)
+    return ConversionFailure(ConversionFailureCode.DEMO_SAMPLE_REQUIRED)

@@ -18,7 +18,7 @@ The [demo instructions](../README.md#run-locally) describe the fields, setup
 and cleanup. The [browser workflow test](../frontend/e2e/demo-workflows.spec.ts)
 exercises the same path and verifies the resulting application state.
 
-![The synthetic invoice review workspace showing a blocking finding](review-workspace.png)
+![The rendered synthetic invoice alongside its blocking findings and revision controls](review-workspace.png)
 
 ## Keeping approvals and effects traceable
 

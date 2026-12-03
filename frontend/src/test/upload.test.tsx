@@ -119,11 +119,9 @@ describe("single invoice upload recovery", () => {
     expect(screen.getByTestId("operator")).toHaveTextContent(operatorB);
   });
 
-  it.each([
-    ["PDF", "application/pdf", "invoice.pdf"],
-    ["JPEG", "image/jpeg", "invoice.jpg"],
-    ["PNG", "image/png", "invoice.png"],
-  ])("admits one %s and sends the generated multipart command with session headers", async (_label, type, name) => {
+  it("admits a PDF and sends the multipart command with session headers", async () => {
+    const name = "invoice.pdf";
+    const type = "application/pdf";
     const fetchMock = uploadAndSessionFetchMock();
     const { router } = setup();
     await authenticated(fetchMock);
@@ -152,8 +150,10 @@ describe("single invoice upload recovery", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     select(input, file("a.pdf"), file("b.pdf"));
     expect(await screen.findByRole("alert")).toHaveTextContent(/exactly one/i);
-    select(input, file("bad.gif", "image/gif"));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/PDF, JPEG or PNG/i);
+    for (const [name, type] of [["bad.gif", "image/gif"], ["photo.jpg", "image/jpeg"], ["scan.png", "image/png"]]) {
+      select(input, file(name, type));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Choose an unchanged sample PDF from this page.");
+    }
     select(input, file("large.pdf", "application/pdf", 5 * 1024 * 1024 + 1));
     expect(await screen.findByRole("alert")).toHaveTextContent(/no larger than 5 MiB/i);
     expect(uploadCalls(fetchMock)).toHaveLength(0);

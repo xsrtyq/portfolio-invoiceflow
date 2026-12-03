@@ -183,6 +183,7 @@ paths:
         '429': {$ref: '#/components/responses/TooManyRequests'}
         '500': {$ref: '#/components/responses/InternalServerError'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      description: The worker processes only the three bundled synthetic PDF samples. Other preflight-valid uploads fail permanently with DEMO_SAMPLE_REQUIRED in the run record.
       x-error-codes: [CSRF_INVALID, IDEMPOTENCY_CONFLICT, INVALID_FIELD, UNSUPPORTED_MEDIA, CONTENT_TYPE_MISMATCH, ENCRYPTED_PDF, MALFORMED_DOCUMENT, FILE_LIMIT, PAGE_LIMIT, PIXEL_LIMIT, UPLOAD_CAPACITY, STORAGE_UNAVAILABLE, DATABASE_UNAVAILABLE]
       x-implementation:
         steps: [authenticate_and_validate_csrf, reserve_receipt, stream_and_preflight, finalize_immutable_asset, atomically_create_invoice_asset_intent_audit_receipt, publish_after_commit]
@@ -766,7 +767,8 @@ paths:
     put:
       tags: [Integrations]
       operationId: updateSheetsConfiguration
-      summary: Version and save non-secret Sheets configuration
+      summary: Version and save mock or disabled Sheets configuration
+      description: Portfolio Edition rejects mode live before saving with 409 LIVE_SHEETS_UNAVAILABLE.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -790,7 +792,7 @@ paths:
         '422': {$ref: '#/components/responses/ValidationError'}
         '500': {$ref: '#/components/responses/InternalServerError'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
-      x-error-codes: [INVALID_FIELD, CSRF_INVALID, IDEMPOTENCY_CONFLICT, INVALID_MAPPING, SECRET_FIELD_FORBIDDEN, CONFIGURATION_CONFLICT, DATABASE_UNAVAILABLE]
+      x-error-codes: [INVALID_FIELD, CSRF_INVALID, IDEMPOTENCY_CONFLICT, INVALID_MAPPING, SECRET_FIELD_FORBIDDEN, CONFIGURATION_CONFLICT, LIVE_SHEETS_UNAVAILABLE, DATABASE_UNAVAILABLE]
       x-implementation:
         steps: [validate_auth_csrf_key_base_version_and_non_secret_schema, lock_configuration_authority_and_cas_current_version, append_configuration_version, cancel_superseded_unclaimed_intended_or_retry_wait_effects, preserve_claimed_uncertain_and_completed_history, set_truthful_pending_or_mock_label, audit_and_commit]
         depends_on: [integration_configuration_repository, effect_repository, command_receipt_repository, audit_repository]
@@ -799,7 +801,8 @@ paths:
     post:
       tags: [Integrations]
       operationId: verifySheetsConfiguration
-      summary: Start asynchronous credentialed verification for the current live configuration
+      summary: Reject live Sheets verification in the Portfolio Edition
+      description: Retained for compatibility. Every authenticated valid request returns 409 LIVE_SHEETS_UNAVAILABLE without persisting or queuing work.
       parameters:
         - $ref: '#/components/parameters/CsrfToken'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -808,21 +811,15 @@ paths:
         content:
           application/json: {schema: {$ref: '#/components/schemas/VerifySheetsRequest'}}
       responses:
-        '202':
-          description: Credentialed verification intent accepted in pending state; poll getSheetsConfiguration until this verification_id is terminal.
-          content:
-            application/json: {schema: {$ref: '#/components/schemas/SheetsVerification'}}
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
         '500': {$ref: '#/components/responses/InternalServerError'}
         '503': {$ref: '#/components/responses/ServiceUnavailable'}
-      x-error-codes: [CSRF_INVALID, IDEMPOTENCY_CONFLICT, INVALID_FIELD, CONFIGURATION_NOT_READY, CONFIGURATION_CONFLICT, VERIFICATION_IN_PROGRESS, DATABASE_UNAVAILABLE]
+      x-error-codes: [CSRF_INVALID, INVALID_FIELD, LIVE_SHEETS_UNAVAILABLE, DATABASE_UNAVAILABLE]
       x-implementation:
-        steps: [validate_auth_csrf_key_configuration_version_and_no_active_verification, persist_pending_credentialed_verification_intent, publish_after_commit, run_adapter_checks_in_worker, persist_safe_result_and_failure_category, project_verified_only_with_installed_deterministic_fault_evidence]
-        depends_on: [integration_configuration_repository, verification_repository, GoogleSheetsAdapter, command_receipt_repository]
-        internal_calls: [verification_dispatcher.publish_after_commit]
+        steps: [validate_auth_csrf_key_and_request_shape, reject_live_verification]
   /health:
     get:
       tags: [Health]
@@ -1011,6 +1008,7 @@ components:
         - CSV_SNAPSHOT_NOT_FOUND
         - DATABASE_UNAVAILABLE
         - DELETION_FAILED
+        - DEMO_SAMPLE_REQUIRED
         - DOCUMENT_NOT_RETAINED
         - DUPLICATE_FINDING_NOT_CURRENT
         - DUPLICATE_UNRESOLVED
@@ -1028,6 +1026,7 @@ components:
         - INVALID_SCHEMA
         - INVOICE_DELETED
         - INVOICE_NOT_FOUND
+        - LIVE_SHEETS_UNAVAILABLE
         - LOGIN_RATE_LIMITED
         - MALFORMED_DOCUMENT
         - MAPPING

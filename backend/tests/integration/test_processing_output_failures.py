@@ -142,4 +142,4 @@ def test_assembled_worker_rejects_unlisted_bytes_and_processes_the_next_fixture(
         assert extractor.converted == []
         assert pipeline.process(valid_run).disposition == "published"
         assert extractor.converted == ["safe"]
-    _assert_durable_failure(engine, invalid_run, invalid_invoice, "MALFORMED_DOCUMENT")
+    _assert_durable_failure(engine, invalid_run, invalid_invoice, "DEMO_SAMPLE_REQUIRED")

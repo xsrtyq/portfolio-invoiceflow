@@ -3,7 +3,6 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { SheetsConfiguration } from '../models/SheetsConfiguration';
-import type { SheetsVerification } from '../models/SheetsVerification';
 import type { UpdateSheetsConfigurationRequest } from '../models/UpdateSheetsConfigurationRequest';
 import type { VerifySheetsRequest } from '../models/VerifySheetsRequest';
 import type { CancelablePromise } from '../core/CancelablePromise';
@@ -27,7 +26,8 @@ export class IntegrationsService {
         });
     }
     /**
-     * Version and save non-secret Sheets configuration
+     * Version and save mock or disabled Sheets configuration
+     * Portfolio Edition rejects mode live before saving with 409 LIVE_SHEETS_UNAVAILABLE.
      * @returns SheetsConfiguration Saved configuration; save does not imply verification
      * @throws ApiError
      */
@@ -67,8 +67,9 @@ export class IntegrationsService {
         });
     }
     /**
-     * Start asynchronous credentialed verification for the current live configuration
-     * @returns SheetsVerification Credentialed verification intent accepted in pending state; poll getSheetsConfiguration until this verification_id is terminal.
+     * Reject live Sheets verification in the Portfolio Edition
+     * Retained for compatibility. Every authenticated valid request returns 409 LIVE_SHEETS_UNAVAILABLE without persisting or queuing work.
+     * @returns void
      * @throws ApiError
      */
     public static verifySheetsConfiguration({
@@ -85,7 +86,7 @@ export class IntegrationsService {
          */
         xIdempotencyKey: string,
         requestBody: VerifySheetsRequest,
-    }): CancelablePromise<SheetsVerification> {
+    }): CancelablePromise<void> {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/integrations/sheets/verify',

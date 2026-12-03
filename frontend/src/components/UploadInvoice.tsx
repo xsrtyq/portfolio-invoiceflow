@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useInvoiceUpload } from '../upload/UploadProvider';
 import { ErrorState } from './states/ErrorState';
 
-const ACCEPTED_TYPES = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
+const ACCEPTED_TYPES = '.pdf,application/pdf';
+const samples = [
+  { file: 'safe.pdf', label: 'Automatic approval' },
+  { file: 'uncertain.pdf', label: 'Manual review' },
+  { file: 'duplicate.pdf', label: 'Duplicate review' },
+];
 
 export function UploadInvoice({ embedded = false }: { embedded?: boolean } = {}) {
   const upload = useInvoiceUpload();
@@ -35,14 +41,14 @@ export function UploadInvoice({ embedded = false }: { embedded?: boolean } = {})
   return (
     <section className="page upload-page" aria-labelledby="upload-page-title">
       <Title id="upload-page-title">Upload invoice</Title>
-      <p className="upload-intro">Submit one synthetic document and keep its receipt for the next step.</p>
       <section className="panel upload-panel" aria-labelledby="upload-instructions">
         <h2 id="upload-instructions">Invoice document</h2>
-        <dl id="upload-limits" className="upload-limits">
-          <div><dt>PDF, JPEG or PNG</dt><dd>One file · up to 5 MiB</dd></div>
-          <div><dt>Document limits</dt><dd>PDF: up to 5 pages<br />Images: 12 MP · 6000 px per side</dd></div>
-        </dl>
-        <p id="upload-server-limits" className="upload-server-limits">The server validates file content and may enforce stricter limits.</p>
+        <p id="upload-sample-scope" className="upload-intro">This demo only processes these three synthetic PDFs. Download a sample and upload it unchanged.</p>
+        <ul className="upload-limits">
+          {samples.map(({ file, label }) => (
+            <li key={file}><a href={"/samples/" + file} download={file}>{label} ({file})</a></li>
+          ))}
+        </ul>
 
         {upload.wrongOperator ? (
           <p className="state-card" role="status">This upload is available only to the operator who started it. Sign in as the original operator to continue.</p>
@@ -55,7 +61,7 @@ export function UploadInvoice({ embedded = false }: { embedded?: boolean } = {})
                   type="file"
                   accept={ACCEPTED_TYPES}
                   aria-label="Invoice document"
-                  aria-describedby={upload.validation ? 'upload-limits upload-server-limits upload-validation' : 'upload-limits upload-server-limits'}
+                  aria-describedby={upload.validation ? 'upload-sample-scope upload-validation' : 'upload-sample-scope'}
                   aria-invalid={upload.validation ? true : undefined}
                   onChange={(event) => {
                     if (event.currentTarget.files) upload.selectFiles(event.currentTarget.files);
@@ -122,7 +128,7 @@ export function UploadInvoice({ embedded = false }: { embedded?: boolean } = {})
                   <div><dt>Run ID</dt><dd>{upload.receipt.run_id}</dd></div>
                   <div><dt>Processing state</dt><dd>{upload.receipt.processing_state}</dd></div>
                 </dl>
-                <p>An upload receipt does not confirm recognition is complete.</p>
+                <p>Processing is still pending. <Link to={'/runs?invoice=' + upload.receipt.invoice_id + '&run=' + upload.receipt.run_id}>Track processing</Link></p>
                 <button type="button" onClick={chooseAnother}>Choose another file</button>
               </section>
             ) : null}

@@ -1943,6 +1943,7 @@
         "CSV_SNAPSHOT_NOT_FOUND",
         "DATABASE_UNAVAILABLE",
         "DELETION_FAILED",
+        "DEMO_SAMPLE_REQUIRED",
         "DOCUMENT_NOT_RETAINED",
         "DUPLICATE_FINDING_NOT_CURRENT",
         "DUPLICATE_UNRESOLVED",
@@ -1960,6 +1961,7 @@
         "INVALID_SCHEMA",
         "INVOICE_DELETED",
         "INVOICE_NOT_FOUND",
+        "LIVE_SHEETS_UNAVAILABLE",
         "LOGIN_RATE_LIMITED",
         "MALFORMED_DOCUMENT",
         "MAPPING",
@@ -2937,7 +2939,7 @@
       "type": "object"
     }
   },
-  "source_sha256": "25a790005f9da60be7ca65ca7ec439307c4f33ffcabc776bde9e4b60281ed923",
+  "source_sha256": "c7eb9d953862cb05644086e2fa33342892d669411d33ceb57d2962a428d4502f",
   "unexpected_error": {
     "response": {
       "content": {

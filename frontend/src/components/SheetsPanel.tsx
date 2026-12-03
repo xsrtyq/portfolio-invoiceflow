@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { IntegrationsService } from "../api/generated";
@@ -10,7 +10,7 @@ const verificationLabels = {
   not_configured: "not_configured", not_applicable: "disabled", mock_demo: "mock",
   live_verification_pending: "pending", verified: "verified", failed: "failed",
 } as const;
-const modeLabels = { not_configured: "Not configured", disabled: "Disabled", mock: "Mock", live: "Live" };
+const modeLabels = { not_configured: "Not configured", disabled: "Disabled", mock: "Mock", live: "Legacy live configuration" };
 const mappingFields: Record<keyof SheetsColumnMapping, string> = {
   invoice_id: "Invoice ID", vendor_name: "Vendor name", invoice_number: "Invoice number", invoice_date: "Invoice date",
   due_date: "Due date", currency: "Currency", subtotal: "Subtotal", tax: "Tax", total: "Total", approved_at: "Approved at",
@@ -20,10 +20,9 @@ const inputStyle = "w-full rounded-md border border-slate-400 bg-white p-2";
 const policyB = "Old queued or retry-wait effects that have not been claimed are cancelled. An already claimed call may still finish. Ambiguous, conflicting and succeeded outcomes stay recorded under their original version. A new intent for the same row waits while remote-write risk remains.";
 const readSheets = (signal: AbortSignal) => abortableOperation(IntegrationsService.getSheetsConfiguration(), signal);
 
-type SheetsCommandResult = { kind: "save" } | { kind: "verify"; version: number; receipt: SheetsVerification };
 type Draft = {
   version: number;
-  mode: UpdateSheetsConfigurationRequest["mode"];
+  mode: "disabled" | "mock";
   spreadsheet: string;
   worksheet: string;
   mapping: Partial<SheetsColumnMapping>;
@@ -44,7 +43,7 @@ function SheetsEvidence({ verification }: { verification: SheetsVerification }) 
         <div><dt>Evidence scope</dt><dd>{verification.evidence_scopes_completed.map(operationLabel).join(", ") || "None recorded"}</dd></div>
         {verification.credentialed_checks.length > 0 && <div><dt>Credentialed checks</dt><dd>{verification.credentialed_checks.map(operationLabel).join(", ")}</dd></div>}
       </dl>
-      {verification.state === "failed" && <ErrorState title="Live verification failed" message="Review the saved Sheets destination and the configured runtime permissions." code={failure ?? undefined} requestId={requestId ?? undefined} />}
+      {verification.state === "failed" && <ErrorState title="Live verification failed" message="This is a historical verification result. Use Mock or Disabled to replace the legacy configuration." code={failure ?? undefined} requestId={requestId ?? undefined} />}
       <section aria-label="Deterministic fault evidence">
         <h3 className="font-semibold">Deterministic fault evidence</h3>
         <p>These checks are recorded from CI/test results.</p>
@@ -62,38 +61,16 @@ export function SheetsPanel() {
   const heading = useRef<HTMLHeadingElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const focusAfterConfirmation = useRef<"save" | "heading" | null>(null);
-  const [wantedVerification, setWantedVerification] = useState<{ version: number; receipt: SheetsVerification } | null>(null);
   const [notice, setNotice] = useState("");
-  const isActive = useCallback((configuration: SheetsConfiguration) => {
-    if (!configuration.enabled || configuration.mode !== "live") return false;
-    if (wantedVerification?.version === configuration.version
-      && configuration.verification.verification_id !== wantedVerification.receipt.verification_id) return true;
-    return configuration.verification.state === "live_verification_pending" && Boolean(configuration.verification.verification_id);
-  }, [wantedVerification]);
-  const resource = useOperationResource(readSheets, isActive);
-  const command = useOperationCommand<SheetsCommandResult>("sheets:configuration", (result) => {
-    if (result.kind === "save") {
-      setDraft(null);
-      setWantedVerification(null);
-      setNotice("Configuration saved.");
-    } else {
-      setWantedVerification({ version: result.version, receipt: result.receipt });
-      setNotice("Live verification requested.");
-    }
+  const resource = useOperationResource(readSheets);
+  const command = useOperationCommand("sheets:configuration", () => {
+    setDraft(null);
+    setNotice("Configuration saved.");
     resource.refresh();
   }, resource.refresh);
   const configuration = resource.value;
-  const verification = configuration && wantedVerification?.version === configuration.version
-    && wantedVerification.receipt.verification_id !== configuration.verification.verification_id
-    ? wantedVerification.receipt : configuration?.verification;
   const blocked = command.busy || command.unknown || resource.loading || Boolean(resource.error);
   const draftOutdated = draft && configuration && draft.version !== configuration.version;
-
-  useEffect(() => {
-    if (wantedVerification && configuration?.version === wantedVerification.version
-      && configuration.verification.verification_id === wantedVerification.receipt.verification_id
-      && configuration.verification.state !== "live_verification_pending") setWantedVerification(null);
-  }, [configuration, wantedVerification]);
 
   useEffect(() => {
     if (confirm || !focusAfterConfirmation.current) return;
@@ -106,7 +83,7 @@ export function SheetsPanel() {
   function edit(value: SheetsConfiguration) {
     command.clearError();
     setDraft({
-      version: value.version, mode: value.mode === "not_configured" ? "disabled" : value.mode,
+      version: value.version, mode: value.mode === "mock" ? "mock" : "disabled",
       spreadsheet: value.target?.spreadsheet_id ?? "", worksheet: value.target?.worksheet_id ?? "",
       mapping: value.column_mapping ?? {},
     });
@@ -140,21 +117,9 @@ export function SheetsPanel() {
         xCsrfToken: csrfToken, xIdempotencyKey: key, requestBody: body,
       });
       if (!saved || saved.version <= body.base_version) throw new Error("No matching configuration receipt.");
-      return { kind: "save" };
+      return saved;
     });
   }
-  function verify(value: SheetsConfiguration) {
-    if (blocked) return;
-    setNotice("");
-    command.execute(`Verify Sheets configuration version ${value.version}`, async (key, csrfToken) => {
-      const result = await IntegrationsService.verifySheetsConfiguration({
-        xCsrfToken: csrfToken, xIdempotencyKey: key, requestBody: { configuration_version: value.version },
-      });
-      if (!result?.verification_id || result.state !== "live_verification_pending") throw new Error("No matching verification receipt.");
-      return { kind: "verify", version: value.version, receipt: result };
-    });
-  }
-  const verifyPending = verification?.state === "live_verification_pending" && Boolean(verification.verification_id);
   return (
     <section className="panel min-w-0 space-y-4 wrap-anywhere" aria-labelledby="sheets-heading">
       <header className="flex flex-wrap items-center justify-between gap-2">
@@ -163,7 +128,8 @@ export function SheetsPanel() {
       </header>
       {resource.loading && !configuration && <LoadingState label="Loading Google Sheets configuration" />}
       {Boolean(resource.error) && <ErrorState title="Sheets configuration unavailable" message="The server could not confirm the saved configuration." {...operationDiagnostics(resource.error)} />}
-      {configuration && verification && (
+      <p>Google Sheets synchronization is simulated in this edition.</p>
+      {configuration && (
         <>
           <dl className="safe-diagnostics">
             {configuration.mode !== "not_configured" && <div><dt>Mode</dt><dd>{modeLabels[configuration.mode]}</dd></div>}
@@ -179,13 +145,12 @@ export function SheetsPanel() {
               <dl className="safe-diagnostics mt-2">{columns.map((key) => <div key={key}><dt>{mappingFields[key]}</dt><dd>{configuration.column_mapping?.[key]}</dd></div>)}</dl>
             </details>
           )}
-          <SheetsEvidence verification={verification} />
-          {wantedVerification && wantedVerification.version !== configuration.version &&
-            <p className="state-card state-warning">The configuration version changed. The verification request belonged to version {wantedVerification.version}.</p>}
+          {configuration.mode === "live" && <p className="state-card state-warning">
+            This legacy configuration is read-only. Choose Mock or Disabled to replace it.
+          </p>}
+          <SheetsEvidence verification={configuration.verification} />
           <div className="flex flex-wrap gap-2">
             {!draft && <button type="button" disabled={blocked} onClick={() => edit(configuration)}>Edit Sheets configuration</button>}
-            {configuration.enabled && configuration.mode === "live" && !verifyPending &&
-              <button type="button" disabled={blocked || Boolean(draft)} onClick={() => verify(configuration)}>Verify live configuration</button>}
           </div>
         </>
       )}
@@ -196,7 +161,6 @@ export function SheetsPanel() {
             <label>Mode<select className={inputStyle} value={draft.mode} onChange={(event) =>
               setDraft({ ...draft, mode: event.target.value as Draft["mode"] })}>
               <option value="disabled">Disabled</option><option value="mock">Mock</option>
-              <option value="live" disabled>Live (production edition)</option>
             </select></label>
             {draft.mode !== "disabled" && (
               <>

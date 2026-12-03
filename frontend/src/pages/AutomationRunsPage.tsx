@@ -25,6 +25,7 @@ const sheetsConfigFailures = ["AUTHENTICATION", "PERMISSION", "MAPPING"];
 const providerFailureGuidance = new Map([
   ["AUTHENTICATION", "Ask the deployment operator to check the extraction provider credentials and access."],
   ["INVALID_SCHEMA", "Ask the deployment operator to check the extraction provider response schema."],
+  ["DEMO_SAMPLE_REQUIRED", "This demo only processes the three sample PDFs on the Upload invoice form. Download a sample and upload it unchanged."],
   ["CONTENT_REJECTED", "Open the affected invoice to review the rejected document and determine whether a corrected source is needed."],
   ["UNKNOWN_PROVIDER_OUTCOME", "The extraction outcome is unknown. Ask the deployment operator to investigate before deciding whether to start a new run."],
 ]);

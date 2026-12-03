@@ -105,7 +105,7 @@ def _responses(*codes: int, risk_description: str | None = None) -> dict:
     return responses
 
 
-def _metadata(model: type[_ClosedModel], errors: list[str]) -> dict:
+def _metadata(model: type[_ClosedModel], errors: list[str], *, creates_receipt: bool = True) -> dict:
     schema = model.model_json_schema(ref_template="#/components/schemas/{model}")
     schema.pop("$defs", None)  # Nested request models are also emitted by the configuration response.
     return {
@@ -114,7 +114,7 @@ def _metadata(model: type[_ClosedModel], errors: list[str]) -> dict:
             {"name": "X-Idempotency-Key", "in": "header", "required": True, "schema": {"type": "string", "format": "uuid"}},
         ],
         "requestBody": {"required": True, "content": {"application/json": {"schema": schema}}},
-        "x-error-codes": ["CSRF_INVALID", "IDEMPOTENCY_CONFLICT", *errors],
+        "x-error-codes": ["CSRF_INVALID", *(["IDEMPOTENCY_CONFLICT"] if creates_receipt else []), *errors],
     }
 
 
@@ -140,7 +140,7 @@ def get_sheets_configuration(request: Request, response: Response) -> dict | JSO
         "Older configuration versions had unresolved remote-write risk at save time. Replay retains that observation."
     )),
     openapi_extra=_metadata(UpdateSheetsConfigurationRequest, [
-        "INVALID_FIELD", "INVALID_MAPPING", "SECRET_FIELD_FORBIDDEN", "CONFIGURATION_CONFLICT",
+        "INVALID_FIELD", "INVALID_MAPPING", "SECRET_FIELD_FORBIDDEN", "CONFIGURATION_CONFLICT", "LIVE_SHEETS_UNAVAILABLE",
         "DATABASE_UNAVAILABLE",
     ]),
 )
@@ -158,6 +158,8 @@ async def update_sheets_configuration(request: Request, response: Response) -> d
             if fields and fields <= mapping_fields:
                 raise ReviewCommandError("INVALID_MAPPING", 422) from None
             raise ReviewCommandError("INVALID_FIELD", 400) from None
+        if change.mode == "live":
+            return _live_unavailable()
         projection = await run_in_threadpool(_service(request).save, actor_id=actor_id, idempotency_key=key, change=change)
     except (SessionRequiredError, SessionExpiredError, CsrfInvalidError, ReviewCommandError, DBAPIError, DatabaseTimeout) as error:
         return _mutation_error(error)
@@ -165,26 +167,27 @@ async def update_sheets_configuration(request: Request, response: Response) -> d
 
 
 @router.post(
-    "/verify", operation_id="verifySheetsConfiguration", status_code=202, response_model=SheetsVerification,
-    responses=_responses(400, 401, 403, 409, 503),
+    "/verify", operation_id="verifySheetsConfiguration", status_code=409, response_model=ErrorResponse,
+    summary="Reject live Sheets verification in the Portfolio Edition",
+    responses=_responses(400, 401, 403, 503),
     openapi_extra=_metadata(VerifySheetsRequest, [
-        "INVALID_FIELD", "CONFIGURATION_NOT_READY", "CONFIGURATION_CONFLICT", "VERIFICATION_IN_PROGRESS",
-        "DATABASE_UNAVAILABLE",
-    ]),
+        "INVALID_FIELD", "LIVE_SHEETS_UNAVAILABLE", "DATABASE_UNAVAILABLE",
+    ], creates_receipt=False),
 )
-async def verify_sheets_configuration(request: Request) -> dict | JSONResponse:
+async def verify_sheets_configuration(request: Request) -> JSONResponse:
     try:
-        actor_id, key = await run_in_threadpool(_authenticate_mutation, request)
+        await run_in_threadpool(_authenticate_mutation, request)
         try:
-            payload = VerifySheetsRequest.model_validate(await _json(request))
+            VerifySheetsRequest.model_validate(await _json(request))
         except ValidationError:
             raise ReviewCommandError("INVALID_FIELD", 400) from None
-        return await run_in_threadpool(
-            _service(request).request_verification,
-            actor_id=actor_id, idempotency_key=key, configuration_version=payload.configuration_version,
-        )
     except (SessionRequiredError, SessionExpiredError, CsrfInvalidError, ReviewCommandError, DBAPIError, DatabaseTimeout) as error:
         return _mutation_error(error)
+    return _live_unavailable()
+
+
+def _live_unavailable() -> JSONResponse:
+    return _error("LIVE_SHEETS_UNAVAILABLE", 409, message="This Portfolio Edition supports mock Google Sheets only.")
 
 
 def _service(request: Request) -> SheetsConfigurationService:

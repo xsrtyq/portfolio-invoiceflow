@@ -64,6 +64,7 @@ export class InvoicesService {
     }
     /**
      * Validate and durably accept one invoice document
+     * The worker processes only the three bundled synthetic PDF samples. Other preflight-valid uploads fail permanently with DEMO_SAMPLE_REQUIRED in the run record.
      * @returns UploadAccepted Invoice, retained asset, and initial processing intent committed durably
      * @throws ApiError
      */
