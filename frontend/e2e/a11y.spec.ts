@@ -147,6 +147,8 @@ for (const { name, width, height } of viewports) {
       if (name === "narrow") {
         await page.getByRole("button", { name: "Refresh review" }).focus();
         await page.keyboard.press("Tab");
+        await expectFocusVisible(page.locator("summary").filter({ hasText: "Revision details" }));
+        await page.keyboard.press("Tab");
         await expectFocusVisible(fieldsTab);
         await page.keyboard.press("ArrowRight");
         await expect(sourceTab).toBeFocused();
@@ -197,7 +199,11 @@ for (const { name, width, height } of viewports) {
         const actions = page.getByRole("region", { name: "Review actions" });
         if (duplicate) {
           await expect(actions.getByRole("button", { name: "Approve", exact: true })).toBeDisabled();
-          await expect(page.getByRole("region", { name: "Findings", exact: true })).toContainText("Action required before approval");
+          const fields = page.getByRole("tabpanel", { name: "Fields and findings" });
+          await expect(fields.getByText("Approval is blocked.", { exact: true })).toBeVisible();
+          const findings = fields.getByRole("region", { name: "Findings", exact: true });
+          await expect(findings).toContainText("possible duplicate requires review");
+          await expect(findings.getByText("Blocks approval", { exact: true })).toBeVisible();
         }
         const choices = duplicate ? [
           { title: "Confirm duplicate", consequence: "prevents normal approval of this invoice", requiresReason: false },
