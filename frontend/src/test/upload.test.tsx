@@ -222,34 +222,103 @@ describe("single invoice upload recovery", () => {
   });
 
   it.each([
-    [401, "SESSION_EXPIRED"],
-    [403, "CSRF_INVALID"],
-  ] as const)("does not auto-replay after %s %s; same operator login retries with fresh CSRF", async (status, code) => {
+    { initialFailure: "HTTP 500", status: 400, code: "INVALID_FIELD" },
+    { initialFailure: "transport loss", status: 413, code: "FILE_LIMIT" },
+    { initialFailure: "HTTP 500", status: 415, code: "UNSUPPORTED_MEDIA" },
+  ])("keeps the original upload after $initialFailure and replay preflight $status $code", async ({ initialFailure, status, code }) => {
+    const fetchMock = uploadAndSessionFetchMock();
+    setup();
+    await authenticated(fetchMock);
+    fetchMock.mockImplementationOnce(() => initialFailure === "transport loss"
+      ? Promise.reject(new TypeError("lost"))
+      : json(requestError("INTERNAL_ERROR"), 500));
+    fetchMock.mockImplementationOnce(() => json(requestError(code), status));
+    fetchMock.mockImplementationOnce(() => json(receipt, 202));
+
+    const source = file("uncertain.pdf");
+    select(picker(), source);
+    fireEvent.click(screen.getByRole("button", { name: "Upload invoice" }));
+    expect(await screen.findByRole("heading", { name: "Upload result unknown" })).toBeInTheDocument();
+    expect(uploadCalls(fetchMock)).toHaveLength(1);
+    const key = requestParts(uploadCalls(fetchMock)[0]).headers.get("X-Idempotency-Key")!;
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry same upload" }));
+    expect(await screen.findByRole("heading", { name: "Upload result unknown" })).toBeInTheDocument();
+    expect(screen.getByText(key)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Invoice document", { selector: 'input[type="file"]' })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Choose another file" })).not.toBeInTheDocument();
+    expect(uploadCalls(fetchMock)).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry same upload" }));
+    expect(await screen.findByText(receipt.invoice_id)).toBeInTheDocument();
+    const calls = uploadCalls(fetchMock);
+    expect(calls).toHaveLength(3);
+    for (const call of calls) {
+      const { headers, body } = requestParts(call);
+      expect(headers.get("X-Idempotency-Key")).toBe(key);
+      expect(headers.get("X-CSRF-Token")).toBe(csrfA);
+      expect(body.get("document")).toBe(source);
+    }
+  });
+
+  it("keeps a receipt hash conflict definitive after an unknown upload outcome", async () => {
+    const fetchMock = uploadAndSessionFetchMock();
+    fetchMock.mockImplementationOnce(() => json(requestError("INTERNAL_ERROR"), 500));
+    fetchMock.mockImplementationOnce(() => json(requestError("IDEMPOTENCY_CONFLICT"), 409));
+    const attempt = createUploadAttempt(file(), operatorA);
+    await expect(attempt.execute(csrfA)).resolves.toMatchObject({ kind: "unknown" });
+    const conflict = { kind: "rejected", failure: { code: "IDEMPOTENCY_CONFLICT" } };
+    await expect(attempt.execute(csrfA)).resolves.toMatchObject(conflict);
+    await expect(attempt.execute(csrfA)).resolves.toMatchObject(conflict);
+    expect(uploadCalls(fetchMock)).toHaveLength(2);
+  });
+
+  it.each([
+    { status: 401, code: "SESSION_EXPIRED", replay: false },
+    { status: 403, code: "CSRF_INVALID", replay: false },
+    { status: 403, code: "CSRF_INVALID", replay: true },
+  ])("does not auto-replay after $status $code (prior unknown: $replay); same operator login retries with fresh CSRF", async ({ status, code, replay }) => {
     const fetchMock = uploadAndSessionFetchMock();
     const { router } = setup();
     await authenticated(fetchMock);
+    if (replay) fetchMock.mockImplementationOnce(() => json(requestError("INTERNAL_ERROR"), 500));
     fetchMock.mockImplementationOnce(() => json(requestError(code, { disposition: "reauthenticate", retry_after_seconds: null }), status));
     const source = file("same.pdf");
     select(picker(), source);
     fireEvent.click(screen.getByRole("button", { name: "Upload invoice" }));
+    if (replay) {
+      await screen.findByRole("heading", { name: "Upload result unknown" });
+      fireEvent.click(screen.getByRole("button", { name: "Retry same upload" }));
+    }
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
     const original = requestParts(uploadCalls(fetchMock)[0]);
     expect(router.state.location.pathname).toBe("/login");
-    expect(uploadCalls(fetchMock)).toHaveLength(1);
+    const priorRequests = replay ? 2 : 1;
+    expect(uploadCalls(fetchMock)).toHaveLength(priorRequests);
     const refreshedSession = session(operatorA, csrfA2, "Operator A");
     fetchMock.mockImplementationOnce(() => json(refreshedSession)); // login
     fireEvent.change(screen.getByLabelText("Operator identifier"), { target: { value: "operator-a" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "synthetic-password" } });
-    fetchMock.mockImplementationOnce(() => json(receipt, 202));
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("heading", { name: "Sign in to continue" })).toBeInTheDocument();
-    expect(uploadCalls(fetchMock)).toHaveLength(1);
+    expect(uploadCalls(fetchMock)).toHaveLength(priorRequests);
+    if (replay) {
+      fetchMock.mockImplementationOnce(() => json(requestError("FILE_LIMIT"), 413));
+      fireEvent.click(screen.getByRole("button", { name: "Retry same upload" }));
+      expect(await screen.findByRole("heading", { name: "Upload result unknown" })).toBeInTheDocument();
+      expect(uploadCalls(fetchMock)).toHaveLength(priorRequests + 1);
+    }
+    fetchMock.mockImplementationOnce(() => json(receipt, 202));
     fireEvent.click(screen.getByRole("button", { name: "Retry same upload" }));
     expect(await screen.findByText(receipt.invoice_id)).toBeInTheDocument();
-    const retry = requestParts(uploadCalls(fetchMock)[1]);
-    expect(retry.headers.get("X-CSRF-Token")).toBe(csrfA2);
-    expect(retry.headers.get("X-Idempotency-Key")).toBe(original.headers.get("X-Idempotency-Key"));
-    expect((retry.body.get("document") as File).name).toBe(source.name);
+    const calls = uploadCalls(fetchMock);
+    expect(calls).toHaveLength(priorRequests + (replay ? 2 : 1));
+    for (const [index, call] of calls.entries()) {
+      const { headers, body } = requestParts(call);
+      expect(headers.get("X-CSRF-Token")).toBe(index < priorRequests ? csrfA : csrfA2);
+      expect(headers.get("X-Idempotency-Key")).toBe(original.headers.get("X-Idempotency-Key"));
+      expect(body.get("document")).toBe(source);
+    }
   });
 
   it.each([
@@ -295,6 +364,69 @@ describe("single invoice upload recovery", () => {
     expect(await screen.findByRole("button", { name: /Retry same upload in/i })).toBeDisabled();
     expect(uploadCalls(fetchMock)).toHaveLength(1);
     now.mockRestore();
+  });
+
+  it("keeps the original upload after database 503 backoff and a manually replayed preflight rejection", async () => {
+    const fetchMock = uploadAndSessionFetchMock();
+    setup();
+    await authenticated(fetchMock);
+    fetchMock.mockImplementationOnce(() => json(requestError("DATABASE_UNAVAILABLE", {
+      disposition: "retry_after", retry_after_seconds: 1,
+    }), 503));
+    fetchMock.mockImplementationOnce(() => json(requestError("FILE_LIMIT"), 413));
+    fetchMock.mockImplementationOnce(() => json(receipt, 202));
+
+    const source = file("uncertain.pdf");
+    vi.useFakeTimers();
+    try {
+      select(picker(), source);
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Upload invoice" })));
+      const key = requestParts(uploadCalls(fetchMock)[0]).headers.get("X-Idempotency-Key")!;
+      const waiting = screen.getByRole("button", { name: "Retry same upload in 1s" });
+      expect(waiting).toBeDisabled();
+      await act(async () => vi.advanceTimersByTimeAsync(750));
+      expect(waiting).toBeDisabled();
+      await act(async () => vi.advanceTimersByTimeAsync(250));
+      const retry = screen.getByRole("button", { name: "Retry same upload" });
+      expect(retry).toBeEnabled();
+      expect(uploadCalls(fetchMock)).toHaveLength(1);
+
+      await act(async () => fireEvent.click(retry));
+      expect(screen.queryByRole("button", { name: "Choose another file" })).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Upload result unknown" })).toBeInTheDocument();
+      expect(screen.getByText(key)).toBeInTheDocument();
+      expect(uploadCalls(fetchMock)).toHaveLength(2);
+
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Retry same upload" })));
+      expect(screen.getByText(receipt.invoice_id)).toBeInTheDocument();
+      const calls = uploadCalls(fetchMock);
+      expect(calls).toHaveLength(3);
+      for (const call of calls) {
+        const { headers, body } = requestParts(call);
+        expect(headers.get("X-Idempotency-Key")).toBe(key);
+        expect(headers.get("X-CSRF-Token")).toBe(csrfA);
+        expect(body.get("document")).toBe(source);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    [429, "UPLOAD_CAPACITY"],
+    [503, "STORAGE_UNAVAILABLE"],
+  ])("keeps a replay preflight rejection definitive after %s %s", async (status, code) => {
+    const fetchMock = uploadAndSessionFetchMock();
+    fetchMock.mockImplementationOnce(() => json(requestError(code, {
+      disposition: "retry_after", retry_after_seconds: 0,
+    }), status));
+    fetchMock.mockImplementationOnce(() => json(requestError("FILE_LIMIT"), 413));
+    const attempt = createUploadAttempt(file(), operatorA);
+    await expect(attempt.execute(csrfA)).resolves.toMatchObject({ kind: "retryable" });
+    await expect(attempt.execute(csrfA)).resolves.toMatchObject({
+      kind: "rejected", failure: { code: "FILE_LIMIT" },
+    });
+    expect(uploadCalls(fetchMock)).toHaveLength(2);
   });
 
   it("makes retry_after=0 immediately actionable without automatically replaying", async () => {

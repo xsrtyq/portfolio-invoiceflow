@@ -2,11 +2,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { AutomationRun, CsvSnapshot, ExternalEffect, InvoiceDetail, SheetsConfiguration, SheetsVerification } from "../api/generated";
+import type { AutomationRun, CsvSnapshot, Error as ErrorEnvelope, ExternalEffect, InvoiceDetail, SheetsConfiguration, SheetsVerification } from "../api/generated";
 import { ProtectedShell } from "../app/router";
 import { SessionProvider } from "../auth/SessionProvider";
 import { AutomationRunsPage } from "../pages/AutomationRunsPage";
 import { IntegrationsPage } from "../pages/IntegrationsPage";
+import { LoginPage } from "../pages/LoginPage";
 
 const invoiceId = "3f228900-79cf-43aa-9b56-ddb557531231";
 const runId = "01742b64-0d2a-42b6-b9aa-8c0284dc2fee";
@@ -23,16 +24,24 @@ function reply(value: unknown, status = 200, headers?: Record<string, string>) {
   return new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json", ...headers } });
 }
 
+function operationError(status: number, code: ErrorEnvelope["code"]) {
+  const error: ErrorEnvelope = {
+    code, message: "Synthetic operation error", request_id: runId, field_errors: [],
+    retry: { disposition: "none", retry_after_seconds: null }, current_etag: null,
+  };
+  return reply(error, status);
+}
+
 function mockApi(
   handler: (path: string, init?: RequestInit) => Response | Promise<Response>,
   operatorId = () => "synthetic-operator",
-  csrfToken = "test-csrf",
+  csrfToken: string | (() => string) = "test-csrf",
 ) {
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const path = String(input);
     if (path === "/api/v1/session") return reply({
       operator: { operator_id: operatorId(), display_name: "Synthetic operator" },
-      csrf_token: csrfToken,
+      csrf_token: typeof csrfToken === "function" ? csrfToken() : csrfToken,
       expires_at: "2035-01-01T00:00:00Z",
     });
     if (path === "/health") return reply({ database: "ready", worker: "ready", dispatcher: "ready" });
@@ -43,6 +52,7 @@ function mockApi(
 function open(page: "runs" | "integrations") {
   return render(<MemoryRouter initialEntries={[`/${page}`]}><SessionProvider>
     <Routes>
+      <Route path="login" element={<LoginPage />} />
       <Route element={<ProtectedShell />}>
         <Route path="runs" element={<AutomationRunsPage />} />
         <Route path="integrations" element={<IntegrationsPage />} />
@@ -275,7 +285,7 @@ describe("Integrations", () => {
     expect(fetch.mock.calls.filter(([path]) => String(path).endsWith("/verify"))).toHaveLength(0);
   });
 
-  it("replays an uncertain CSV creation only on request with the same original key", async () => {
+  it("keeps an uncertain CSV request through a replay 401 for the original operator only", async () => {
     const keys: (string | null)[] = [];
     let operatorId = "first-operator";
     mockApi((path, init) => {
@@ -284,6 +294,7 @@ describe("Integrations", () => {
         expect(JSON.parse(String(init?.body))).toEqual({ scope: "all_current_approved" });
         keys.push(new Headers(init?.headers).get("X-Idempotency-Key"));
         if (keys.length === 1) throw new TypeError("Lost response");
+        if (keys.length === 2) return operationError(401, "SESSION_EXPIRED");
         return reply({ csv_snapshot_id: snapshotId, selection_at: time, expires_at: time, row_count: 0, state: "generating" }, 202);
       }
       if (path === `/api/v1/csv-snapshots/${snapshotId}`) return reply({
@@ -293,7 +304,12 @@ describe("Integrations", () => {
     }, () => operatorId);
     const first = open("integrations");
     fireEvent.click(await screen.findByRole("button", { name: "Create CSV snapshot" }));
-    await screen.findByRole("button", { name: "Retry original CSV request" });
+    const expiredReplay = await screen.findByRole("button", { name: "Retry original CSV request" });
+    expect(expiredReplay).toBeEnabled();
+    expect(keys).toHaveLength(1);
+    fireEvent.click(expiredReplay);
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeVisible();
+    expect(keys).toEqual([keys[0], keys[0]]);
     first.unmount();
 
     operatorId = "another-operator";
@@ -305,12 +321,91 @@ describe("Integrations", () => {
     operatorId = "first-operator";
     open("integrations");
     const retry = await screen.findByRole("button", { name: "Retry original CSV request" });
-    expect(keys).toHaveLength(1);
+    expect(keys).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Create CSV snapshot" })).toBeDisabled();
     await waitFor(() => expect(retry).toBeEnabled());
     fireEvent.click(retry);
     expect(await screen.findByText("Generating")).toBeVisible();
-    expect(keys[1]).toBe(keys[0]);
+    expect(keys).toEqual([keys[0], keys[0], keys[0]]);
+    expect(screen.queryByRole("button", { name: "Retry original CSV request" })).not.toBeInTheDocument();
+  });
+
+  it("keeps an unknown CSV request pending when its manual replay is rejected before receipt lookup", async () => {
+    const snapshot: CsvSnapshot = { csv_snapshot_id: snapshotId, selection_at: time, expires_at: time, row_count: 1, state: "ready" };
+    const createRequests: RequestInit[] = [];
+    const readCsrf = vi.fn(() => "original-csrf");
+    mockApi((path, init) => {
+      if (path === "/api/v1/integrations/sheets") return reply(notConfigured);
+      if (path === "/api/v1/csv-snapshots" && init?.method === "POST") {
+        createRequests.push(init);
+        const headers = new Headers(init.headers);
+        if (createRequests.length === 1) {
+          return operationError(500, "INTERNAL_ERROR");
+        }
+        if (headers.get("X-CSRF-Token") !== "refreshed-csrf") {
+          readCsrf.mockReturnValue("refreshed-csrf");
+          return operationError(403, "CSRF_INVALID");
+        }
+        return reply(snapshot, 202);
+      }
+      if (path === `/api/v1/csv-snapshots/${snapshotId}`) return reply(snapshot);
+      throw new Error(path);
+    }, () => "csv-csrf-operator", readCsrf);
+    open("integrations");
+    fireEvent.click(await screen.findByRole("button", { name: "Create CSV snapshot" }));
+    const firstReplay = await screen.findByRole("button", { name: "Retry original CSV request" });
+    expect(firstReplay).toBeEnabled();
+    expect(createRequests).toHaveLength(1);
+    expect(readCsrf).toHaveBeenCalledTimes(1);
+    fireEvent.click(firstReplay);
+
+    await waitFor(() => expect(readCsrf).toHaveBeenCalledTimes(2));
+    const recoveredReplay = await screen.findByRole("button", { name: "Retry original CSV request" });
+    expect(screen.getByRole("button", { name: "Create CSV snapshot" })).toBeDisabled();
+    expect(createRequests).toHaveLength(2);
+    await waitFor(() => expect(recoveredReplay).toBeEnabled());
+    fireEvent.click(recoveredReplay);
+
+    expect(await screen.findByText(snapshotId)).toBeVisible();
+    expect(createRequests).toHaveLength(3);
+    const headers = createRequests.map((request) => new Headers(request.headers));
+    const originalKey = headers[0].get("X-Idempotency-Key");
+    expect(originalKey).toMatch(/^[\da-f-]{36}$/);
+    expect(headers.map((header) => header.get("X-Idempotency-Key"))).toEqual([originalKey, originalKey, originalKey]);
+    expect(headers.map((header) => header.get("X-CSRF-Token"))).toEqual(["original-csrf", "original-csrf", "refreshed-csrf"]);
+    expect(JSON.parse(String(createRequests[0].body))).toEqual({ scope: "all_current_approved" });
+    expect(createRequests.slice(1).map((request) => request.body)).toEqual([createRequests[0].body, createRequests[0].body]);
+    expect(screen.queryByRole("button", { name: "Retry original CSV request" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create CSV snapshot" })).toBeEnabled();
+  });
+
+  it("ends a first CSV request rejected with CSRF_INVALID so a new request gets a different key", async () => {
+    const keys: (string | null)[] = [];
+    const readCsrf = vi.fn(() => "first-request-csrf");
+    const snapshot: CsvSnapshot = { csv_snapshot_id: snapshotId, selection_at: time, expires_at: time, row_count: 1, state: "ready" };
+    mockApi((path, init) => {
+      if (path === "/api/v1/integrations/sheets") return reply(notConfigured);
+      if (path === "/api/v1/csv-snapshots" && init?.method === "POST") {
+        keys.push(new Headers(init.headers).get("X-Idempotency-Key"));
+        if (keys.length === 1) return operationError(403, "CSRF_INVALID");
+        return reply(snapshot, 202);
+      }
+      if (path === `/api/v1/csv-snapshots/${snapshotId}`) return reply(snapshot);
+      throw new Error(path);
+    }, () => "csv-first-rejected-operator", readCsrf);
+    open("integrations");
+    const create = await screen.findByRole("button", { name: "Create CSV snapshot" });
+    fireEvent.click(create);
+    expect(await screen.findByRole("heading", { name: "CSV request failed" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Retry original CSV request" })).not.toBeInTheDocument();
+    expect(create).toBeEnabled();
+    expect(keys).toHaveLength(1);
+    expect(readCsrf).toHaveBeenCalledTimes(1);
+    fireEvent.click(create);
+    expect(await screen.findByText(snapshotId)).toBeVisible();
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toMatch(/^[\da-f-]{36}$/);
+    expect(keys[1]).not.toBe(keys[0]);
   });
 
   it("refreshes download authority after a ready CSV expires between reading and downloading", async () => {

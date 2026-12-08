@@ -32,6 +32,7 @@ export function createUploadAttempt(file: File, operatorId: string, timeoutMs = 
   const key = crypto.randomUUID();
   let inFlight: Promise<UploadResult> | null = null;
   let terminal: UploadResult | null = null;
+  let outcomeWasUnknown = false;
 
   async function send(csrfToken: string): Promise<UploadResult> {
     const request = InvoicesService.uploadInvoice({
@@ -57,9 +58,14 @@ export function createUploadAttempt(file: File, operatorId: string, timeoutMs = 
       if ((error.status === 429 || error.status === 503) && envelope.retry.disposition === "retry_after") {
         const seconds = envelope.retry.retry_after_seconds;
         if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) return UNKNOWN;
+        // The database may have committed the upload before its receipt became unreadable.
+        if (error.status === 503 && envelope.code === "DATABASE_UNAVAILABLE") outcomeWasUnknown = true;
         return { kind: "retryable", failure, retryAt: Date.now() + seconds * 1_000 };
       }
-      if ([400, 403, 409, 413, 415].includes(error.status)) {
+      const preflightRejected = [400, 413, 415].includes(error.status);
+      // Form and document checks can reject a replay before it looks up the original receipt.
+      if (preflightRejected && outcomeWasUnknown) return UNKNOWN;
+      if (preflightRejected || error.status === 403 || error.status === 409) {
         terminal = { kind: "rejected", failure };
         return terminal;
       }
@@ -74,7 +80,10 @@ export function createUploadAttempt(file: File, operatorId: string, timeoutMs = 
     execute(csrfToken: string): Promise<UploadResult> {
       if (terminal) return Promise.resolve(terminal);
       if (inFlight) return inFlight;
-      inFlight = send(csrfToken).finally(() => { inFlight = null; });
+      inFlight = send(csrfToken).then((result) => {
+        if (result.kind === "unknown") outcomeWasUnknown = true;
+        return result;
+      }).finally(() => { inFlight = null; });
       return inFlight;
     },
   };

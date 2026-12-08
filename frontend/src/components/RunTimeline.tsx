@@ -147,7 +147,7 @@ export function useOperationCommand<T>(
   refresh?: () => void,
   { shareSuccess = false }: { shareSuccess?: boolean } = {},
 ) {
-  const { status, session, currentAuthenticationGeneration, requireAuthentication } = useSession();
+  const { status, session, currentAuthenticationGeneration, requireAuthentication, refresh: refreshSession } = useSession();
   const version = useSyncExternalStore(subscribeCommands, getCommandVersion);
   const identity = JSON.stringify([session?.operator.operator_id, scope]);
   const generation = currentAuthenticationGeneration();
@@ -201,7 +201,9 @@ export function useOperationCommand<T>(
       if (shareSuccess && generation === currentAuthenticationGeneration()) success = { identity, generation, result };
     } catch (failure) {
       const status = failure instanceof ApiError || failure instanceof ApiFailure ? failure.status : null;
-      if (status === null || status >= 500 || (status === 401 && original.unknown)) {
+      const csrfRejected = original.unknown && status === 403 && operationDiagnostics(failure).code === "CSRF_INVALID";
+      // An authentication rejection before receipt lookup leaves the earlier write unresolved.
+      if (status === null || status >= 500 || (status === 401 && original.unknown) || csrfRejected) {
         original.unknown = true;
         original.error = failure;
       } else {
@@ -212,6 +214,7 @@ export function useOperationCommand<T>(
         }
       }
       if (status === 401 && stillCurrent()) requireAuthentication(generation);
+      if (csrfRejected && stillCurrent()) void refreshSession();
       return;
     } finally {
       original.busy = false;
