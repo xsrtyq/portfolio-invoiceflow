@@ -125,14 +125,15 @@ for (const { name, width, height } of viewports) {
       await expect(uploadArea.getByRole("alert")).toBeHidden();
       await page.keyboard.press("Tab");
       await expectFocusVisible(upload);
-      const receipt: UploadAccepted = {
-        invoice_id: randomUUID(), processing_intent_id: randomUUID(), run_id: randomUUID(), processing_state: "pending",
-      };
-      await page.route(url => url.pathname === "/api/v1/invoices", route => route.request().method() === "POST"
-        ? route.fulfill({ status: 202, json: receipt }) : route.fallback());
-      await page.keyboard.press("Enter");
+      const [response] = await Promise.all([
+        page.waitForResponse(response => response.request().method() === "POST"
+          && new URL(response.url()).pathname === "/api/v1/invoices"),
+        page.keyboard.press("Enter"),
+      ]);
+      expect(response.status()).toBe(202);
+      const receipt: UploadAccepted = await response.json();
       const status = uploadArea.getByRole("status", { name: "Received — pending processing" });
-      await expect(status).toContainText(receipt.invoice_id);
+      await expect(status.getByText(receipt.invoice_id, { exact: true })).toBeVisible();
       await expectNoHorizontalOverflow(page);
     });
 
