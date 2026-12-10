@@ -196,6 +196,15 @@ def _apply_frozen_openapi_schemas(schema: dict) -> None:
             if media.get("schema") != response_schema:
                 raise ValueError(f"Unexpected OpenAPI {status} JSON schema for {operation_id}")
 
+    for operation_id, projected_responses in projection["response_headers"].items():
+        responses = operations[operation_id]["responses"]
+        for status, projected_headers in projected_responses.items():
+            headers = responses[status].setdefault("headers", {})
+            declared_names = {name.casefold() for name in headers}
+            for name, header in projected_headers.items():
+                if name.casefold() not in declared_names:
+                    headers[name] = header
+
     schema["x-inherited-error-codes"]["unexpected_before_response"] = projection["unexpected_error"]["rule"]
 
     for operation_id, response_schema in projection["responses"].items():

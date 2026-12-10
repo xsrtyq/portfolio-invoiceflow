@@ -179,14 +179,44 @@ test("synthetic invoices reach approval, duplicate review, synchronization and C
     .toEqual(expect.arrayContaining([expect.objectContaining({ finding_type: "possible_duplicate", disposition: "unresolved" })]));
   await page.goto("/review/" + duplicateId);
   await expect(actions.getByRole("button", { name: "Approve", exact: true })).toBeDisabled();
+  const distinctLabel = "Mark as different invoice";
+  await actions.getByRole("button", { name: distinctLabel, exact: true }).click();
+  const distinct = page.getByRole("dialog", { name: distinctLabel, exact: true });
+  await distinct.getByRole("textbox", { name: "Reason" }).fill("Different purchase in the synthetic workspace");
+  await distinct.getByRole("button", { name: distinctLabel, exact: true }).click();
+  await expect(actions.getByRole("button", { name: "Approve", exact: true })).toBeEnabled();
+  await expect(actions.getByRole("button", { name: distinctLabel, exact: true })).toHaveCount(0);
+  const distinctRevision = await readInvoice(page, duplicateId);
+  expect(distinctRevision.findings).toEqual(expect.arrayContaining([
+    expect.objectContaining({ finding_type: "possible_duplicate", disposition: "marked_distinct", blocking: false }),
+  ]));
+  const queueReply = await page.request.get("/api/v1/review-queue?finding_type=possible_duplicate");
+  expect(queueReply.status()).toBe(200);
+  expect((await queueReply.json()).items).not.toEqual(expect.arrayContaining([
+    expect.objectContaining({ invoice_id: duplicateId }),
+  ]));
+
+  const dueDate = distinctRevision.current_revision?.fields.due_date;
+  expect(dueDate).toBeTruthy();
+  const revisedDate = new Date(dueDate + "T00:00:00Z");
+  revisedDate.setUTCDate(revisedDate.getUTCDate() + 1);
+  await page.getByLabel("Due date", { exact: true }).fill(revisedDate.toISOString().slice(0, 10));
+  await page.getByRole("button", { name: "Save revision", exact: true }).click();
+  await expect(actions.getByRole("button", { name: "Confirm duplicate", exact: true })).toBeEnabled();
+  await expect(actions.getByRole("button", { name: "Approve", exact: true })).toBeDisabled();
+  expect((await readInvoice(page, duplicateId)).current_revision_id).not.toBe(distinctRevision.current_revision_id);
+
   await actions.getByRole("button", { name: "Confirm duplicate", exact: true }).click();
   await page.getByRole("dialog", { name: "Confirm duplicate", exact: true })
     .getByRole("button", { name: "Confirm duplicate", exact: true }).click();
   await expect.poll(async () => (await readInvoice(page, duplicateId)).state_axes, { timeout: 10_000 })
     .toMatchObject({ review_state: "duplicate_confirmed", external_effect_state: "not_required" });
+  expect((await readInvoice(page, duplicateId)).findings).toEqual(expect.arrayContaining([
+    expect.objectContaining({ finding_type: "possible_duplicate", disposition: "duplicate_confirmed" }),
+  ]));
   await expect(actions.getByRole("button", { name: "Approve", exact: true })).toBeDisabled();
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
-  await expect(page.getByText("Invoice duplicate resolved", { exact: true })).toBeVisible();
+  await expect(page.getByText("Invoice duplicate resolved", { exact: true }).first()).toBeVisible();
 
   await page.getByRole("link", { name: "Integrations", exact: true }).click();
   const csvPanel = page.getByRole("region", { name: "CSV snapshots" });

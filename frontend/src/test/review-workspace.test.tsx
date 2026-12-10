@@ -136,7 +136,7 @@ describe("review routes and requests (simulated responses)", () => {
   });
 
   it.each([["Confirm duplicate", "confirm_duplicate"], ["Mark as different invoice", "mark_distinct"]])("guards %s and binds the current evidence", async (name, resolution) => {
-    current = detail({ duplicate: true });
+    current = detail({ duplicate: true, total: "20.00" });
     const user = open();
     await user.click(await screen.findByRole("button", { name }));
     const dialog = within(screen.getByRole("dialog"));
@@ -146,10 +146,33 @@ describe("review routes and requests (simulated responses)", () => {
       await user.type(dialog.getByLabelText("Reason"), "Different purchase");
     }
     expect(sent).toHaveLength(0);
+    const distinct = resolution === "mark_distinct";
+    nextMutation = () => {
+      current = detail({ duplicate: true, approve: distinct, review: distinct ? "review_required" : "duplicate_confirmed", total: "20.00" });
+      current.findings = [{ ...finding, disposition: distinct ? "marked_distinct" : "duplicate_confirmed", blocking: !distinct }];
+      current.action_eligibility.resolve_duplicate = blocked;
+      currentTag = nextETag;
+      return snapshot(current, currentTag);
+    };
     await confirm(user, name);
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0].body).toMatchObject({ revision_id: revisionId, finding_id: finding.finding_id, duplicate_evidence_hash: finding.evidence_hash, resolution });
-    if (resolution === "mark_distinct") expect(sent[0].body.reason).toBe("Different purchase");
+    if (distinct) expect(sent[0].body.reason).toBe("Different purchase");
+    const findings = within(screen.getByRole("region", { name: "Findings" }));
+    expect(await findings.findByText(distinct ? "marked distinct" : "duplicate confirmed")).toBeVisible();
+    expect(findings.queryByText("Blocks approval")).not.toBeInTheDocument();
+    expect(findings.queryByText("Possible duplicate requires review")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Confirm duplicate" })).not.toBeInTheDocument();
+    if (distinct) expect(button("Approve")).toBeEnabled();
+    else expect(button("Approve")).toBeDisabled();
+
+    current = detail({ revision: newerRevision, duplicate: true, total: "20.00" });
+    current.findings = [{ ...current.findings[0], evidence_hash: "e".repeat(64) }];
+    currentTag = '"opaque-third"';
+    await user.click(button("Refresh review"));
+    expect(await findings.findByText("Blocks approval")).toBeVisible();
+    expect(button("Approve")).toBeDisabled();
+    expect(button("Confirm duplicate")).toBeEnabled();
   });
 
   it("keeps both sessions' field changes distinct and never reapplies a stale decision", async () => {

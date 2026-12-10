@@ -58,6 +58,10 @@ _EFFECT_RETRY_DISPOSITIONS = {
     "operator_action": "operator_action", "stale": "reload_current",
 }
 _CONTENT_VISIBLE_LIFECYCLES = ("active", "rejected")
+_DUPLICATE_FINDING_DISPOSITIONS = {
+    "confirm_duplicate": "duplicate_confirmed",
+    "mark_distinct": "marked_distinct",
+}
 
 
 def _effect_disposition(result_disposition: str | None, state: str) -> str:
@@ -159,7 +163,10 @@ class ReadProjectionService:
         return self._page(items, page_size, kind="invoices", filters=filters)
 
     def get_invoice(self, workspace_id: UUID, invoice_id: UUID) -> tuple[dict[str, Any], str]:
-        with self._engine.connect() as connection:
+        # Findings, eligibility, and the ETag describe the same committed invoice version.
+        with self._engine.connect().execution_options(
+            isolation_level="REPEATABLE READ", postgresql_readonly=True,
+        ) as connection:
             row = self._invoice_row(connection, workspace_id, invoice_id)
             if row is None:
                 self._raise_invoice_absent(connection, workspace_id, invoice_id)
@@ -241,7 +248,10 @@ class ReadProjectionService:
         _error_if_bad_page(page_size)
         filters = {"workspace_id": str(workspace_id), "finding_type": finding_type or None, "severity": severity or None}
         position = self._cursor.decode(cursor, kind="review", filters=filters)
-        with self._engine.connect() as connection:
+        # A disposition must not appear halfway through building a page.
+        with self._engine.connect().execution_options(
+            isolation_level="REPEATABLE READ", postgresql_readonly=True,
+        ) as connection:
             rows = self._invoice_rows(connection, workspace_id, position=position)
             items: list[dict[str, Any]] = []
             for row in rows:
@@ -545,11 +555,37 @@ class ReadProjectionService:
     def _findings(connection: sa.Connection, invoice_id: UUID, revision_id: UUID | None, *, blocking_only: bool = False) -> list[dict[str, Any]]:
         if revision_id is None:
             return []
-        statement = sa.select(validation_finding).where(validation_finding.c.invoice_id == invoice_id, validation_finding.c.revision_id == revision_id)
+        resolution = duplicate_disposition.c.resolution
+        statement = sa.select(validation_finding, resolution.label("duplicate_resolution")).outerjoin(
+            duplicate_disposition,
+            sa.and_(
+                validation_finding.c.finding_type == "possible_duplicate",
+                duplicate_disposition.c.invoice_id == validation_finding.c.invoice_id,
+                duplicate_disposition.c.revision_id == validation_finding.c.revision_id,
+                duplicate_disposition.c.duplicate_evidence_hash == validation_finding.c.evidence_hash,
+            ),
+        ).where(
+            validation_finding.c.invoice_id == invoice_id,
+            validation_finding.c.revision_id == revision_id,
+        )
         if blocking_only:
-            statement = statement.where(validation_finding.c.blocking.is_(True), validation_finding.c.disposition == "unresolved")
+            statement = statement.where(
+                validation_finding.c.blocking.is_(True),
+                validation_finding.c.disposition == "unresolved",
+                resolution.is_(None),
+            )
         rows = connection.execute(statement.order_by(validation_finding.c.created_at, validation_finding.c.id)).mappings().all()
-        return [{"finding_id": str(row["id"]), "revision_id": str(row["revision_id"]), "finding_type": row["finding_type"], "severity": row["severity"], "blocking": row["blocking"], "disposition": row["disposition"], "evidence_hash": row["evidence_hash"], "message": row["message"], "evidence_ids": []} for row in rows]
+        return [{
+            "finding_id": str(row["id"]),
+            "revision_id": str(row["revision_id"]),
+            "finding_type": row["finding_type"],
+            "severity": row["severity"],
+            "blocking": row["blocking"] and row["duplicate_resolution"] != "mark_distinct",
+            "disposition": _DUPLICATE_FINDING_DISPOSITIONS.get(row["duplicate_resolution"], row["disposition"]),
+            "evidence_hash": row["evidence_hash"],
+            "message": row["message"],
+            "evidence_ids": [],
+        } for row in rows]
 
     @staticmethod
     def _evidence(connection: sa.Connection, invoice_id: UUID, revision_id: UUID | None) -> list[dict[str, Any]]:

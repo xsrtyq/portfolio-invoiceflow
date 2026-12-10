@@ -1331,6 +1331,117 @@
       }
     ]
   },
+  "response_headers": {
+    "createCsvSnapshot": {
+      "409": {
+        "ETag": {
+          "description": "Strong opaque validator binding invoice identity/state_version/current revision/duplicate evidence/review/lifecycle/deletion state.",
+          "schema": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "deleteInvoice": {
+      "503": {
+        "Retry-After": {
+          "description": "Seconds until a safe retry may be attempted.",
+          "schema": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "downloadCsvSnapshot": {
+      "409": {
+        "ETag": {
+          "description": "Strong opaque validator binding invoice identity/state_version/current revision/duplicate evidence/review/lifecycle/deletion state.",
+          "schema": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "getDashboardSummary": {
+      "503": {
+        "Retry-After": {
+          "description": "Seconds until a safe retry may be attempted.",
+          "schema": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "getSheetsConfiguration": {
+      "503": {
+        "Retry-After": {
+          "description": "Seconds until a safe retry may be attempted.",
+          "schema": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "updateSheetsConfiguration": {
+      "409": {
+        "ETag": {
+          "description": "Strong opaque validator binding invoice identity/state_version/current revision/duplicate evidence/review/lifecycle/deletion state.",
+          "schema": {
+            "type": "string"
+          }
+        }
+      },
+      "503": {
+        "Retry-After": {
+          "description": "Seconds until a safe retry may be attempted.",
+          "schema": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "uploadInvoice": {
+      "202": {
+        "ETag": {
+          "description": "Strong opaque validator binding invoice identity/state_version/current revision/duplicate evidence/review/lifecycle/deletion state.",
+          "schema": {
+            "type": "string"
+          }
+        }
+      },
+      "409": {
+        "ETag": {
+          "description": "Strong opaque validator binding invoice identity/state_version/current revision/duplicate evidence/review/lifecycle/deletion state.",
+          "schema": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "verifySheetsConfiguration": {
+      "409": {
+        "ETag": {
+          "description": "Strong opaque validator binding invoice identity/state_version/current revision/duplicate evidence/review/lifecycle/deletion state.",
+          "schema": {
+            "type": "string"
+          }
+        }
+      },
+      "503": {
+        "Retry-After": {
+          "description": "Seconds until a safe retry may be attempted.",
+          "schema": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        }
+      }
+    }
+  },
   "responses": {
     "approveInvoice": {
       "$ref": "#/components/schemas/FrozenInvoiceDetail"

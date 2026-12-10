@@ -30,13 +30,19 @@ function warningParts(warning: unknown) {
   return { code: "", message: "" };
 }
 
+export function findingMessage(finding: Finding) {
+  const resolvedDuplicate = finding.finding_type === "possible_duplicate"
+    && (finding.disposition === "marked_distinct" || finding.disposition === "duplicate_confirmed");
+  return resolvedDuplicate ? "Possible duplicate" : finding.message;
+}
+
 function findingTitle(finding: Finding) {
   if (finding.finding_type.startsWith(parserPrefix)) return warningLabel(finding.finding_type.slice(parserPrefix.length));
   if (finding.finding_type.startsWith(missingEvidencePrefix)) {
     const field = finding.finding_type.slice(missingEvidencePrefix.length);
     if (Object.hasOwn(invoiceFieldNames, field)) return invoiceFieldNames[field as InvoiceField] + " has no source evidence";
   }
-  return finding.message;
+  return findingMessage(finding);
 }
 
 function parserGuidance(type: string) {

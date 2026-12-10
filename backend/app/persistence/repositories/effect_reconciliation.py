@@ -40,7 +40,8 @@ if TYPE_CHECKING:
 
 _ACTIVE = ("pending", "claimed")
 _DELETION_STATES = ("deletion_pending", "deleted")
-# Cumulative due offsets keep adapter latency out of the planned 230-second window.
+# +230s is the last due time from the persisted ambiguous write result.
+# Start admission and result publication have separate exclusive deadlines.
 _READ_OFFSETS = (0, 5, 20, 50, 110, 230)
 _READ_TIMEOUT = timedelta(seconds=15)
 _START_GRACE = timedelta(seconds=5)

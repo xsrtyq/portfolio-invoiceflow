@@ -8,6 +8,7 @@ import sqlalchemy as sa
 import pytest
 
 from api.review_fixtures import migrated_engine, seed_review_invoice
+from app.application.queries import ReadProjectionService
 from app.application.review_commands import ReviewCommandError, ReviewCommandService
 from app.main import app
 from app.persistence.models.core import command_receipt, extraction_revision, invoice, operator_account
@@ -220,7 +221,8 @@ def test_http_nullable_machine_candidate_cannot_approve_or_create_effect(review_
         assert connection.execute(sa.select(external_effect.c.effect_id).where(external_effect.c.invoice_id == invoice_id)).all() == []
 
 
-def test_http_edit_recomputes_duplicate_and_invalidates_previous_disposition(review_http, engine):
+@pytest.mark.parametrize("change_evidence", [False, True])
+def test_http_edit_recomputes_duplicate_and_invalidates_previous_disposition(review_http, engine, change_evidence):
     client, invoice_id, revision_id, workspace_id, etag, csrf = review_http
     other_invoice, other_revision = uuid4(), uuid4()
     with engine.begin() as connection:
@@ -238,6 +240,11 @@ def test_http_edit_recomputes_duplicate_and_invalidates_previous_disposition(rev
     edited_revision = edited.json()["current_revision_id"]
     finding, = [f for f in edited.json()["findings"] if f["finding_type"] == "possible_duplicate"]
     assert finding["blocking"]
+    assert finding["disposition"] == "unresolved"
+    assert not edited.json()["action_eligibility"]["approve"]["allowed"]
+    pending_queue = _review_queue_item(client, invoice_id, finding_type="possible_duplicate")
+    assert pending_queue["duplicate_state"] == "unresolved"
+    assert pending_queue["blocking_findings"] == [finding]
     distinct_payload = {
         "revision_id": edited_revision, "finding_id": finding["finding_id"],
         "duplicate_evidence_hash": finding["evidence_hash"],
@@ -247,6 +254,28 @@ def test_http_edit_recomputes_duplicate_and_invalidates_previous_disposition(rev
     assert distinct.status_code == 200
     assert distinct.json()["approved_revision_id"] is None
     assert distinct.json()["action_eligibility"]["approve"]["allowed"]
+    assert not distinct.json()["action_eligibility"]["resolve_duplicate"]["allowed"]
+    current = client.get(path)
+    assert current.status_code == 200
+    assert current.json() == distinct.json()
+    assert current.json()["findings"] == [
+        {**item, "disposition": "marked_distinct", "blocking": False}
+        if item["finding_id"] == finding["finding_id"] else item
+        for item in edited.json()["findings"]
+    ]
+    distinct_queue = _review_queue_item(client, invoice_id)
+    assert distinct_queue["duplicate_state"] == "marked_distinct"
+    assert distinct_queue["blocking_findings"] == []
+    assert _review_queue_item(client, invoice_id, finding_type="possible_duplicate") is None
+
+    if change_evidence:
+        added_invoice = uuid4()
+        with engine.begin() as connection:
+            connection.execute(sa.insert(invoice).values(id=added_invoice, workspace_id=workspace_id))
+            connection.execute(sa.insert(extraction_revision).values(
+                id=uuid4(), invoice_id=added_invoice, revision_sequence=1, origin="human",
+                fields=EDIT_FIELDS, normalized_vendor_name="acme", normalized_invoice_number="a-2",
+            ))
 
     later = client.patch(f"{path}/revision", headers=_headers(distinct.headers["etag"], csrf), json={
         "base_revision_id": edited_revision, "fields": {**EDIT_FIELDS, "total": "13.00"},
@@ -255,8 +284,14 @@ def test_http_edit_recomputes_duplicate_and_invalidates_previous_disposition(rev
     later_revision = later.json()["current_revision_id"]
     later_finding, = [f for f in later.json()["findings"] if f["finding_type"] == "possible_duplicate"]
     assert later_finding["revision_id"] == later_revision != edited_revision
-    assert later_finding["evidence_hash"] == finding["evidence_hash"]
+    assert (later_finding["evidence_hash"] != finding["evidence_hash"]) == change_evidence
+    assert later_finding["disposition"] == "unresolved"
+    assert later_finding["blocking"]
     assert not later.json()["action_eligibility"]["approve"]["allowed"]
+    assert later.json()["action_eligibility"]["resolve_duplicate"]["allowed"]
+    later_queue = _review_queue_item(client, invoice_id, finding_type="possible_duplicate")
+    assert later_queue["duplicate_state"] == "unresolved"
+    assert later_queue["blocking_findings"] == [later_finding]
     stale = client.post(f"{path}/duplicate-resolution", headers=_headers(later.headers["etag"], csrf), json=distinct_payload)
     assert stale.status_code == 409
     assert stale.json()["code"] == "DUPLICATE_FINDING_NOT_CURRENT"
@@ -264,6 +299,80 @@ def test_http_edit_recomputes_duplicate_and_invalidates_previous_disposition(rev
                           json={"revision_id": later_revision})
     assert blocked.status_code == 409
     assert blocked.json()["code"] == "DUPLICATE_UNRESOLVED"
+    with engine.connect() as connection:
+        original = connection.execute(sa.select(
+            validation_finding.c.blocking, validation_finding.c.disposition,
+        ).where(validation_finding.c.id == finding["finding_id"])).one()
+        assert original == (True, "unresolved")
+        disposition = connection.execute(sa.select(
+            duplicate_disposition.c.revision_id, duplicate_disposition.c.duplicate_evidence_hash,
+            duplicate_disposition.c.resolution,
+        ).where(duplicate_disposition.c.invoice_id == invoice_id)).one()
+        assert (str(disposition.revision_id), disposition.duplicate_evidence_hash, disposition.resolution) == (
+            edited_revision, finding["evidence_hash"], "mark_distinct",
+        )
+
+
+def _review_queue_item(client, invoice_id, **filters):
+    response = client.get("/api/v1/review-queue", params=filters)
+    assert response.status_code == 200
+    return next((item for item in response.json()["items"] if item["invoice_id"] == str(invoice_id)), None)
+
+
+@pytest.mark.parametrize("read_path", ["detail", "queue"])
+def test_http_read_keeps_one_snapshot_when_duplicate_is_resolved_mid_read(
+    review_http, engine, monkeypatch, read_path,
+):
+    client, invoice_id, revision_id, workspace_id, _, _ = review_http
+    finding_id, evidence_hash = uuid4(), "3" * 64
+    with engine.begin() as connection:
+        actor_id = connection.scalar(sa.select(operator_account.c.id).where(
+            operator_account.c.workspace_id == workspace_id,
+        ))
+        connection.execute(sa.insert(validation_finding).values(
+            id=finding_id, invoice_id=invoice_id, revision_id=revision_id, finding_type="possible_duplicate",
+            severity="error", blocking=True, evidence_hash=evidence_hash, message="Synthetic duplicate evidence",
+        ))
+    endpoint = f"/api/v1/invoices/{invoice_id}"
+    before = client.get(endpoint)
+    assert before.status_code == 200
+    before_etag = before.headers["etag"]
+    (finding,) = before.json()["findings"]
+    assert finding["disposition"] == "unresolved"
+
+    read_findings = ReadProjectionService._findings
+    applied = False
+
+    def findings_then_resolve(connection, owner_id, current_revision, *, blocking_only=False):
+        nonlocal applied
+        findings = read_findings(connection, owner_id, current_revision, blocking_only=blocking_only)
+        if owner_id == invoice_id and not applied:
+            ReviewCommandService(engine).resolve_duplicate(
+                actor_id=actor_id, invoice_id=invoice_id, idempotency_key=str(uuid4()), if_match=before_etag,
+                revision_id=revision_id, finding_id=finding_id, duplicate_evidence_hash=evidence_hash,
+                resolution="mark_distinct", reason="Different synthetic purchases",
+            )
+            applied = True
+        return findings
+
+    monkeypatch.setattr(ReadProjectionService, "_findings", staticmethod(findings_then_resolve))
+    if read_path == "detail":
+        result = client.get(endpoint)
+        assert result.status_code == 200
+        assert result.headers["etag"] == before_etag
+        assert result.json()["findings"] == [finding]
+        assert not result.json()["action_eligibility"]["approve"]["allowed"]
+        assert result.json()["action_eligibility"]["resolve_duplicate"]["allowed"]
+    else:
+        result = _review_queue_item(client, invoice_id)
+        assert result["blocking_findings"] == [finding]
+        assert result["duplicate_state"] == "unresolved"
+    assert applied
+    refreshed = client.get(endpoint)
+    assert refreshed.status_code == 200
+    assert refreshed.headers["etag"] != before_etag
+    assert refreshed.json()["findings"] == [{**finding, "disposition": "marked_distinct", "blocking": False}]
+    assert refreshed.json()["action_eligibility"]["approve"]["allowed"]
 
 
 @pytest.mark.parametrize("effect_state", ["intended", "retry_wait", "claimed"])
@@ -316,6 +425,15 @@ def test_http_confirm_duplicate_preserves_history_and_cancels_only_unclaimed(rev
     assert current.json()["approved_revision_id"] is None
     assert current.json()["current_revision_id"] == str(revision_id)
     assert current.json()["state_axes"]["review_state"] == "duplicate_confirmed"
+    assert not current.json()["action_eligibility"]["approve"]["allowed"]
+    assert not current.json()["action_eligibility"]["resolve_duplicate"]["allowed"]
+    duplicate, = current.json()["findings"]
+    assert duplicate["finding_id"] == str(finding_id)
+    assert duplicate["disposition"] == "duplicate_confirmed"
+    assert duplicate["blocking"]
+    confirmed_queue = _review_queue_item(client, invoice_id)
+    assert confirmed_queue["duplicate_state"] == "confirmed"
+    assert confirmed_queue["blocking_findings"] == []
     replayed = client.post(f"{path}/duplicate-resolution", headers=headers, json=payload)
     assert replayed.status_code == 200
     assert replayed.json() == current.json()
@@ -326,6 +444,9 @@ def test_http_confirm_duplicate_preserves_history_and_cancels_only_unclaimed(rev
     assert rejected.status_code == 409
     assert rejected.json()["code"] == "DUPLICATE_FINDING_NOT_CURRENT"
     assert rejected.headers["etag"] == current.headers["etag"]
+    blocked = client.post(f"{path}/approve", headers=_headers(current.headers["etag"], csrf),
+                          json={"revision_id": str(revision_id)})
+    assert (blocked.status_code, blocked.json()["code"]) == (409, "DUPLICATE_UNRESOLVED")
     with engine.connect() as connection:
         states = connection.execute(sa.select(external_effect.c.state, external_effect.c.next_attempt_at).where(
             external_effect.c.effect_id == effect["effect_id"],

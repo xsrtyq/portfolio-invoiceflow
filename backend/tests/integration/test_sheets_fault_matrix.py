@@ -34,6 +34,7 @@ from app.persistence.repositories.effect_reconciliation import (
     finish_reconciliation,
     schedule_ambiguous,
 )
+from app.persistence.repositories import effect_reconciliation as read_repository
 from app.persistence.repositories import effects as write_repository
 from app.persistence.repositories.effects import EffectWriteResult, claim_effect, create_effect_intent, finalize_effect
 from app.persistence.repositories.invoice_authority import invoice_authority_etag
@@ -157,11 +158,12 @@ def _recovery(engine, effect_id):
         ).order_by(effect_reconciliation.c.created_at, effect_reconciliation.c.id)).mappings().all()
 
 
-def _make_due(engine, reconciliation_id):
-    with engine.begin() as connection:
-        connection.execute(sa.update(effect_reconciliation).where(
-            effect_reconciliation.c.id == reconciliation_id,
-        ).values(next_read_at=sa.func.clock_timestamp()))
+def _ambiguity_anchor(engine, effect_id):
+    with engine.connect() as connection:
+        return connection.scalar(sa.select(external_effect_result.c.recorded_at).where(
+            external_effect_result.c.effect_id == effect_id,
+            external_effect_result.c.outcome == "ambiguous",
+        ))
 
 
 def _expire(engine, reconciliation_id):
@@ -237,31 +239,44 @@ def test_committed_timeout_keeps_new_revision_fenced_until_one_exact_read(engine
 
 
 @pytest.mark.parametrize("manual_first", [False, True])
-def test_six_unknown_reads_exhaust_one_automatic_window_and_never_allow_a_write(engine, subject, manual_first):
+def test_six_unknown_reads_exhaust_one_automatic_window_and_never_allow_a_write(
+    engine, subject, manual_first, monkeypatch,
+):
     adapter = ObservingSheets()
     effect = _ambiguity(engine, subject, adapter, MockSheetsWriteFault.AMBIGUOUS, schedule=False)
     later = _new_effect(engine, subject, newer_revision=True)
+    anchor = _ambiguity_anchor(engine, effect)
+    now = anchor
+    monkeypatch.setattr(read_repository, "database_now", lambda connection: now)
     if manual_first:
         first = _command(engine, subject, effect, RecoveryIntent.AMBIGUOUS_RECONCILE)
         initial, = _recovery(engine, effect)
         assert initial["id"] == first.reconciliation_id
-    offsets = (5, 20, 50, 110, 230)
+    else:
+        with engine.begin() as connection:
+            assert schedule_ambiguous(connection, effect_id=effect) is not None
+
     adapter.queue_read_failure("TRANSIENT")
-    assert run_due_reconciliations(engine, lambda grant: adapter) == 1
-    for index, offset in enumerate(offsets, start=1):
+    tick = timedelta(microseconds=1)
+    for index, offset in enumerate((0, 5, 20, 50, 110, 230)):
         pending, = _recovery(engine, effect)
         assert pending["intent"] == RecoveryIntent.AMBIGUOUS_RECONCILE
         assert pending["read_count"] == index
-        assert pending["next_read_at"] - pending["created_at"] == timedelta(seconds=offset)
-        assert run_due_reconciliations(engine, lambda grant: adapter) == 0
+        assert pending["created_at"] == anchor
+        assert pending["next_read_at"] == anchor + timedelta(seconds=offset)
+        now = pending["next_read_at"] - tick
+        assert run_due_reconciliations(engine, lambda grant: pytest.fail("read started early")) == 0
         assert _claim(engine, later) is None
-        _make_due(engine, pending["id"])
+        now = pending["next_read_at"]
         assert run_due_reconciliations(engine, lambda grant: adapter) == 1
+
     final, = _recovery(engine, effect)
     assert final["read_count"] == 6 and final["state"] == "unknown"
-    assert final["next_read_at"] is None
+    assert final["completed_at"] == anchor + timedelta(seconds=230)
+    assert final["next_read_at"] is None and final["claim_token"] is None
     assert _state(engine, effect) == "ambiguous" and _claim(engine, later) is None
-    assert run_due_reconciliations(engine, lambda grant: adapter) == 0
+    now += timedelta(minutes=1)
+    assert run_due_reconciliations(engine, lambda grant: pytest.fail("seventh automatic read")) == 0
     assert adapter.writes == 1 and len(adapter.read_destinations) == 6
     with engine.connect() as connection:
         assert connection.scalar(sa.select(external_effect_result.c.outcome).where(
@@ -386,10 +401,20 @@ def test_expired_explicit_read_cannot_be_repeated_or_persist_late_success(engine
 
 
 
-def test_sixth_slot_uses_database_deadline_and_rejects_late_exact_row(engine, subject):
+@pytest.mark.parametrize("boundary", [
+    "start_window_closed_before_claim",
+    "start_window_closed_after_claim",
+    "before_result_deadline",
+    "at_result_deadline",
+    "no_result_at_deadline",
+])
+def test_sixth_slot_deadlines_from_persisted_due_time(engine, subject, monkeypatch, boundary):
     adapter = ObservingSheets()
     effect = _ambiguity(engine, subject, adapter, MockSheetsWriteFault.COMMITTED_TIMEOUT)
     later = _new_effect(engine, subject, newer_revision=True)
+    anchor = _ambiguity_anchor(engine, effect)
+    now = anchor
+    monkeypatch.setattr(read_repository, "database_now", lambda connection: now)
 
     class MissingReader:
         def read(self, destination):
@@ -397,35 +422,72 @@ def test_sixth_slot_uses_database_deadline_and_rejects_late_exact_row(engine, su
 
     for _ in range(5):
         pending, = _recovery(engine, effect)
-        _make_due(engine, pending["id"])
+        now = pending["next_read_at"]
         assert run_due_reconciliations(engine, lambda grant: MissingReader()) == 1
     pending, = _recovery(engine, effect)
     assert pending["read_count"] == 5
-    assert pending["next_read_at"] - pending["created_at"] == timedelta(seconds=230)
-    _make_due(engine, pending["id"])
-    with engine.begin() as connection:
-        grant = claim_reconciliation(connection, pending["id"])
-        assert grant is not None and grant.read_count == 6
-    exact = adapter.read(grant.destination)
-    with engine.begin() as connection:
-        before = connection.scalar(sa.select(sa.func.clock_timestamp()))
-        assert not finish_reconciliation(connection, grant, exact)
-    with engine.begin() as connection:
-        assert begin_reconciliation_read(connection, grant)
-        assert not begin_reconciliation_read(connection, grant)
-        after = connection.scalar(sa.select(sa.func.clock_timestamp()))
-    claimed, = _recovery(engine, effect)
-    assert before + timedelta(seconds=15) <= claimed["lease_expires_at"] <= after + timedelta(seconds=15)
+    due = pending["next_read_at"]
+    assert due == anchor + timedelta(seconds=230)
+    start_deadline = due + timedelta(seconds=5)
 
-    _expire(engine, pending["id"])
-    with engine.begin() as connection:
-        assert not finish_reconciliation(connection, grant, exact)
-        assert not finish_reconciliation(connection, grant, exact)
+    # Reaching the due time does not make a new operator reconciliation eligible.
+    now = due
+    with pytest.raises(ReviewCommandError, match="RECONCILIATION_NOT_ALLOWED"):
+        _command(engine, subject, effect, RecoveryIntent.AMBIGUOUS_RECONCILE)
+    assert _claim(engine, later) is None
+
+    if boundary == "start_window_closed_before_claim":
+        now = start_deadline
+        assert run_due_reconciliations(engine, lambda grant: pytest.fail("started at grace expiry")) == 0
+    else:
+        with engine.begin() as connection:
+            grant = claim_reconciliation(connection, pending["id"])
+            assert grant is not None and grant.read_count == 6
+            assert grant.lease_expires_at == start_deadline + timedelta(seconds=15)
+        if boundary == "start_window_closed_after_claim":
+            now = start_deadline
+            with engine.begin() as connection:
+                assert not begin_reconciliation_read(connection, grant)
+                assert finish_reconciliation(connection, grant, SheetsReadResult(failure_category="AMBIGUOUS"))
+        else:
+            # The last microsecond of the start window may be used exactly once.
+            tick = timedelta(microseconds=1)
+            now = start_deadline - tick
+            with engine.begin() as connection:
+                assert begin_reconciliation_read(connection, grant)
+                assert not begin_reconciliation_read(connection, grant)
+            claimed, = _recovery(engine, effect)
+            result_deadline = now + timedelta(seconds=15)
+            assert claimed["lease_expires_at"] == result_deadline
+            matched = boundary == "before_result_deadline"
+            now = result_deadline - tick if matched else result_deadline
+            if boundary == "no_result_at_deadline":
+                assert run_due_reconciliations(engine, lambda grant: pytest.fail("expired read restarted")) == 0
+            else:
+                exact = adapter.read(grant.destination)
+                with engine.begin() as connection:
+                    assert finish_reconciliation(connection, grant, exact) is matched
+                    assert not finish_reconciliation(connection, grant, exact)
+
     terminal, = _recovery(engine, effect)
-    assert terminal["state"] == "unknown" and terminal["read_count"] == 6
-    assert run_due_reconciliations(engine, lambda grant: pytest.fail("seventh read")) == 0
-    assert _claim(engine, later) is None and adapter.writes == 1
+    assert terminal["completed_at"] == now
+    assert terminal["next_read_at"] is None and terminal["claim_token"] is None
+    assert terminal["read_count"] == (5 if boundary == "start_window_closed_before_claim" else 6)
+    assert run_due_reconciliations(engine, lambda grant: pytest.fail("seventh automatic read")) == 0
+    assert adapter.writes == 1
 
+    if boundary == "before_result_deadline":
+        assert terminal["state"] == "matched"
+        assert _state(engine, effect) == "succeeded" and _claim(engine, later) is not None
+    else:
+        assert terminal["state"] == "unknown"
+        assert _state(engine, effect) == "ambiguous" and _claim(engine, later) is None
+        manual = _command(engine, subject, effect, RecoveryIntent.AMBIGUOUS_RECONCILE)
+        assert manual.status_code == 202 and manual.reconciliation_id != terminal["id"]
+        assert run_due_reconciliations(engine, lambda grant: adapter) == 1
+        _, completed_manual = _recovery(engine, effect)
+        assert completed_manual["state"] == "matched" and completed_manual["read_count"] == 1
+        assert _state(engine, effect) == "succeeded" and adapter.writes == 1
 
 
 def test_downtime_past_automatic_window_does_not_start_a_fresh_remote_read(engine, subject, monkeypatch):

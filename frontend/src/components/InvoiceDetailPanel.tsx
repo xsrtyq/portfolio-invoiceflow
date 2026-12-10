@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
+import { findingMessage } from "./FindingList";
 import { InvoiceProcessingRuns } from "./InvoiceTimeline";
 import type { CandidateInvoiceFields, InvoiceDetail } from "../api/generated";
 import { ErrorState } from "./states/ErrorState";
@@ -94,7 +95,7 @@ export function InvoiceDetailPanel({ state, actions, history }: { state: Invoice
         {detail.findings.length ? <ul className="invoice-findings">
           {detail.findings.map((finding) => (
             <li key={finding.finding_id}>
-              <p>{finding.message}</p>
+              <p>{findingMessage(finding)}</p>
               <dl>
                 <div><dt>Severity</dt><dd>{finding.severity}</dd></div>
                 <div><dt>Blocking</dt><dd>{finding.blocking ? "Yes" : "No"}</dd></div>

@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import type { InvoiceDetail } from "../src/api/generated";
 
 export const destinations = [
   ["Dashboard", "/"],
@@ -23,4 +24,13 @@ export async function openSafeInvoice(page: Page) {
   const approved = page.getByRole("article").filter({ has: page.getByText("approved auto", { exact: true }) });
   await approved.getByRole("button", { name: /Contoso Stationery.*INV-3003/ }).click();
   await expect(page.getByRole("heading", { name: "Invoice details", exact: true })).toBeVisible();
+}
+
+export async function readSyntheticDemoInvoice(page: Page) {
+  await openSafeInvoice(page);
+  const path = `/api/v1${new URL(page.url()).pathname}`;
+  const response = await page.request.get(path);
+  expect(response.status()).toBe(200);
+  const detail: InvoiceDetail = await response.json();
+  return { detail, path };
 }

@@ -34,6 +34,17 @@ SUCCESS_OPERATION_IDS = (
     "getAutomationRun",
     "getExternalEffect",
 )
+# Response headers that the mounted route declarations leave to the frozen projection.
+RESPONSE_HEADER_STATUSES = {
+    "createCsvSnapshot": ("409",),
+    "downloadCsvSnapshot": ("409",),
+    "getDashboardSummary": ("503",),
+    "getSheetsConfiguration": ("503",),
+    "updateSheetsConfiguration": ("409", "503"),
+    "verifySheetsConfiguration": ("409", "503"),
+    "uploadInvoice": ("202", "409"),
+    "deleteInvoice": ("503",),
+}
 
 
 def render_projection() -> str:
@@ -120,6 +131,18 @@ def render_projection() -> str:
     for name in SUCCESS_OPERATION_IDS:
         response = resolve_component(operations[name]["responses"]["200"], "responses")
         responses[name] = project(response["content"]["application/json"]["schema"])
+
+    response_headers = {}
+    for name, statuses in RESPONSE_HEADER_STATUSES.items():
+        response_headers[name] = {}
+        for status in statuses:
+            response = resolve_component(operations[name]["responses"][status], "responses")
+            headers = {}
+            for header_name, value in response["headers"].items():
+                header = resolve_component(value, "headers")
+                headers[header_name] = {**header, "schema": project(header["schema"])}
+            response_headers[name][status] = headers
+
     unexpected_error_response = contract["components"]["responses"]["InternalServerError"]
     unexpected_error_response["content"]["application/json"]["schema"] = project(
         unexpected_error_response["content"]["application/json"]["schema"],
@@ -127,6 +150,7 @@ def render_projection() -> str:
     projection = {
         "source_sha256": hashlib.sha256(source.encode("utf-8")).hexdigest(),
         "responses": responses,
+        "response_headers": response_headers,
         "parameters": parameters,
         "error_responses": error_responses,
         "unexpected_error": {

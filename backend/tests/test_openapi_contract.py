@@ -2,6 +2,8 @@ from pathlib import Path
 import re
 
 import pytest
+import yaml
+from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.main import CONTRACT_VERSION, DECIMAL_MONEY_PATTERN, FREEZE_IDENTITY, DecimalMoney, app
@@ -29,6 +31,40 @@ def test_every_frozen_operation_is_mounted_at_its_contract_path() -> None:
     }
     assert len(expected) == 31
     assert mounted == expected
+
+
+def test_mounted_response_headers_match_the_frozen_contract() -> None:
+    source = (Path(__file__).resolve().parents[2] / "project" / "contracts.md").read_text(encoding="utf-8")
+    frozen = yaml.safe_load(source.split("```yaml\n", 1)[1].split("\n```", 1)[0])
+    response = TestClient(app).get("/openapi.json")
+    assert response.status_code == 200
+    mounted = response.json()
+
+    def resolve(document: dict, value: dict) -> dict:
+        if "$ref" in value:
+            _, category, name = value["$ref"].removeprefix("#/").split("/")
+            return document["components"][category][name]
+        return value
+
+    def response_headers(document: dict) -> dict:
+        declarations = {}
+        for path, methods in document["paths"].items():
+            if path == "/":
+                continue
+            for operation in methods.values():
+                if not isinstance(operation, dict) or "operationId" not in operation:
+                    continue
+                for status, value in operation["responses"].items():
+                    headers = {}
+                    for name, declaration in resolve(document, value).get("headers", {}).items():
+                        header = resolve(document, declaration)
+                        key = name.casefold()
+                        assert key not in headers, (operation["operationId"], status, name)
+                        headers[key] = (header.get("required", False), header["schema"])
+                    declarations[operation["operationId"], status] = headers
+        return declarations
+
+    assert response_headers(mounted) == response_headers(frozen)
 
 
 def test_generated_openapi_embeds_the_frozen_contract_metadata() -> None:
