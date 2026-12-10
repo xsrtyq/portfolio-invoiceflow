@@ -3,30 +3,13 @@ import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import type { InvoiceDetail, UploadReceipt } from "../src/api/generated";
-import { signIn } from "./fixtures";
+import { signIn, uploadSyntheticInvoice } from "./fixtures";
 
 const columns = [
   ["Invoice ID", "invoice_id"], ["Vendor name", "vendor_name"], ["Invoice number", "invoice_number"],
   ["Invoice date", "invoice_date"], ["Due date", "due_date"], ["Currency", "currency"],
   ["Subtotal", "subtotal"], ["Tax", "tax"], ["Total", "total"], ["Approved at", "approved_at"],
 ];
-
-async function upload(page: Page, fixture: "safe" | "uncertain" | "duplicate") {
-  await page.getByRole("link", { name: "Invoices", exact: true }).click();
-  const uploadArea = page.getByRole("region", { name: "Upload invoice", exact: true });
-  const previous = uploadArea.getByRole("button", { name: "Choose another file" });
-  if (await previous.isVisible()) await previous.click();
-  await uploadArea.getByRole("button", { name: "Invoice document", exact: true })
-    .setInputFiles(resolve("../backend/tests/fixtures/invoices", fixture + ".pdf"));
-  const received = page.waitForResponse(response => response.request().method() === "POST"
-    && new URL(response.url()).pathname === "/api/v1/invoices");
-  await uploadArea.getByRole("button", { name: "Upload invoice", exact: true }).click();
-  const response = await received;
-  expect(response.status()).toBe(202);
-  const receipt: UploadReceipt = await response.json();
-  await expect(uploadArea.getByText(receipt.invoice_id, { exact: true })).toBeVisible();
-  return receipt.invoice_id;
-}
 
 async function readInvoice(page: Page, invoiceId: string): Promise<InvoiceDetail> {
   const response = await page.request.get("/api/v1/invoices/" + invoiceId);
@@ -49,7 +32,7 @@ test("synthetic invoices reach approval, duplicate review, synchronization and C
     expect(response.ok()).toBe(true);
     expect(await response.body()).toEqual(await readFile(resolve("../backend/tests/fixtures/invoices", name + ".pdf")));
   }
-  const safeId = await upload(page, "safe");
+  const safeId = await uploadSyntheticInvoice(page, "safe");
   await expect.poll(async () => (await readInvoice(page, safeId)).state_axes, { timeout: 30_000 })
     .toMatchObject({ processing_state: "succeeded", review_state: "approved_auto", external_effect_state: "not_required" });
   await page.getByRole("link", { name: "Integrations", exact: true }).click();
@@ -121,7 +104,7 @@ test("synthetic invoices reach approval, duplicate review, synchronization and C
   await recentActivity.locator(`a[href="${effectUrl}"]`).first().click();
   await expect(page.getByRole("region", { name: "Selected operation" }).getByText(safe.external_effects[0].effect_id, { exact: true })).toBeVisible();
 
-  const uncertainId = await upload(page, "uncertain");
+  const uncertainId = await uploadSyntheticInvoice(page, "uncertain");
   await expect.poll(async () => (await readInvoice(page, uncertainId)).state_axes.review_state, { timeout: 20_000 })
     .toBe("review_required");
   const before = (await readInvoice(page, uncertainId)).current_revision_id;
@@ -174,7 +157,7 @@ test("synthetic invoices reach approval, duplicate review, synchronization and C
   await expect(history.getByText("Invoice revision edited", { exact: true })).toBeVisible();
   await expect(history.getByText("Invoice approved", { exact: true })).toBeVisible();
 
-  const duplicateId = await upload(page, "duplicate");
+  const duplicateId = await uploadSyntheticInvoice(page, "duplicate");
   await expect.poll(async () => (await readInvoice(page, duplicateId)).findings, { timeout: 20_000 })
     .toEqual(expect.arrayContaining([expect.objectContaining({ finding_type: "possible_duplicate", disposition: "unresolved" })]));
   await page.goto("/review/" + duplicateId);

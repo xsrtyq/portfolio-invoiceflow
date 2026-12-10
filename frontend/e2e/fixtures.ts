@@ -1,5 +1,6 @@
+import { resolve } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import type { InvoiceDetail } from "../src/api/generated";
+import type { InvoiceDetail, UploadReceipt } from "../src/api/generated";
 
 export const destinations = [
   ["Dashboard", "/"],
@@ -33,4 +34,21 @@ export async function readSyntheticDemoInvoice(page: Page) {
   expect(response.status()).toBe(200);
   const detail: InvoiceDetail = await response.json();
   return { detail, path };
+}
+
+export async function uploadSyntheticInvoice(page: Page, fixture: "safe" | "uncertain" | "duplicate") {
+  await page.getByRole("link", { name: "Invoices", exact: true }).click();
+  const uploadArea = page.getByRole("region", { name: "Upload invoice", exact: true });
+  const previous = uploadArea.getByRole("button", { name: "Choose another file" });
+  if (await previous.isVisible()) await previous.click();
+  await uploadArea.getByRole("button", { name: "Invoice document", exact: true })
+    .setInputFiles(resolve("../backend/tests/fixtures/invoices", fixture + ".pdf"));
+  const received = page.waitForResponse(response => response.request().method() === "POST"
+    && new URL(response.url()).pathname === "/api/v1/invoices");
+  await uploadArea.getByRole("button", { name: "Upload invoice", exact: true }).click();
+  const response = await received;
+  expect(response.status()).toBe(202);
+  const receipt: UploadReceipt = await response.json();
+  await expect(uploadArea.getByText(receipt.invoice_id, { exact: true })).toBeVisible();
+  return receipt.invoice_id;
 }
