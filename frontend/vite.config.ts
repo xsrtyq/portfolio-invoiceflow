@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 const contractVersion = "1.0.0";
-const freezeIdentity = "sha256:260df00aabf03cafda6504a6ca60fc3fc7edaa22373bd1316c6818f86137acb5";
+const freezeIdentity = "sha256:d8490a9a433da1a6ad795ef3d637412fc5e63378a020e4c90ae727255d119d61";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

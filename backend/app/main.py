@@ -42,7 +42,7 @@ from app.security.sessions import SessionSecurityService
 from app.workers.effect_dispatcher import EFFECT_QUEUE_NAME, make_effect_delivery
 
 CONTRACT_VERSION = "1.0.0"
-FREEZE_IDENTITY = "sha256:260df00aabf03cafda6504a6ca60fc3fc7edaa22373bd1316c6818f86137acb5"
+FREEZE_IDENTITY = "sha256:d8490a9a433da1a6ad795ef3d637412fc5e63378a020e4c90ae727255d119d61"
 DECIMAL_MONEY_PATTERN = r"^-?(0|[1-9][0-9]*)(\.[0-9]+)?$"
 _OPENAPI_SCHEMA_PROJECTION = Path(__file__).parent / "api" / "schemas" / "openapi_success.json"
 
