@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InvoiceFlow demo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f5f7f3;
+      color: #16231d;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main {
+      max-inline-size: 70rem;
+      margin-inline: auto;
+      padding: clamp(1rem, 4vw, 3rem);
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      letter-spacing: -0.035em;
+      line-height: 1.1;
+    }
+    p {
+      margin: 0.7rem 0 1.5rem;
+      max-inline-size: 60ch;
+      color: #3c5045;
+    }
+    video {
+      display: block;
+      inline-size: 100%;
+      block-size: auto;
+      background: #111b16;
+      border-radius: 0.5rem;
+    }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1.35rem;
+      margin-block-start: 0.9rem;
+    }
+    a {
+      padding-block: 0.2rem;
+      color: #15523b;
+      text-underline-offset: 0.2em;
+    }
+    :focus-visible {
+      outline: 3px solid #15523b;
+      outline-offset: 4px;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>InvoiceFlow demo</h1>
+    <p>In 1m 54s, see synthetic invoice review, approval, CSV export, and recovery from a simulated Sheets timeout.</p>
+    <video controls autoplay muted playsinline preload="metadata" tabindex="0" aria-label="InvoiceFlow walkthrough">
+      <source src="./demo.webm" type="video/webm">
+    </video>
+    <nav aria-label="Demo links">
+      <a href="./demo.webm" download>Download the original WebM</a>
+      <a href="https://github.com/xsrtyq/portfolio-invoiceflow">Project repository</a>
+    </nav>
+  </main>
+</body>
+</html>

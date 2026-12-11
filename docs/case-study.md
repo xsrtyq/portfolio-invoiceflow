@@ -2,8 +2,11 @@
 
 The person reviewing an invoice needs to know which version they are looking
 at, what requires attention, and whether an approved result actually reached
-its destination. [Download the synthetic walkthrough (1m 54s, WebM)](https://raw.githubusercontent.com/xsrtyq/portfolio-invoiceflow/5b8bb72d7e81c8e812a185886c11d6355be68a23/docs/demo.webm) or
-[reproduce it with Compose](../README.md#run-locally).
+its destination.
+
+[Watch the synthetic walkthrough (1m 54s)](https://xsrtyq.github.io/portfolio-invoiceflow/) ·
+[Download the original WebM](https://raw.githubusercontent.com/xsrtyq/portfolio-invoiceflow/5b8bb72d7e81c8e812a185886c11d6355be68a23/docs/demo.webm) ·
+[Reproduce it with Compose](../README.md#run-locally).
 
 ## An older review must never approve a newer revision
 
@@ -56,7 +59,8 @@ can inspect after a decision.
 **Evidence.** The synthetic walkthrough shows the original, manual correction,
 approval history and CSV download. The snapshot tests check exact export
 bytes, workspace scope and replay.
-[Download the walkthrough (1m 54s, WebM)](https://raw.githubusercontent.com/xsrtyq/portfolio-invoiceflow/5b8bb72d7e81c8e812a185886c11d6355be68a23/docs/demo.webm) ·
+[Watch the walkthrough (1m 54s)](https://xsrtyq.github.io/portfolio-invoiceflow/) ·
+[Download the original WebM](https://raw.githubusercontent.com/xsrtyq/portfolio-invoiceflow/5b8bb72d7e81c8e812a185886c11d6355be68a23/docs/demo.webm) ·
 [CSV snapshot tests](../backend/tests/integration/test_csv_snapshot.py)
 
 ![Approved invoice, source document and recorded approval](review-approved.png)
